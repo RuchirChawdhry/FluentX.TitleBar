@@ -1,0 +1,112 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:FluentX.TitleBar.WinUI"
+    xmlns:converters="using:FluentX.TitleBar.WinUI.Converters">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="FluentXTitleBar.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+
+  <converters:NullToVisibilityConverter x:Key="FluentXTitleBar.NullToVisibilityConverter" />
+
+  <Style TargetType="local:FluentTitleBar">
+    <Setter Property="Height" Value="{StaticResource FluentXTitleBar.Height}" />
+    <Setter Property="FontFamily" Value="{StaticResource FluentXTitleBar.FontFamily}" />
+    <Setter Property="FontSize" Value="{StaticResource FluentXTitleBar.FontSize}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="local:FluentTitleBar">
+          <Border
+              x:Name="PART_Root"
+              Height="{TemplateBinding Height}"
+              Padding="{StaticResource FluentXTitleBar.HorizontalPadding}"
+              Background="{TemplateBinding Background}">
+            <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel
+                x:Name="PART_LeftContent"
+                Grid.Column="0"
+                Orientation="Horizontal"
+                VerticalAlignment="Center">
+              <ContentPresenter
+                  x:Name="PART_AppContent"
+                  Margin="4,0"
+                  Content="{TemplateBinding AppContent}"
+                  VerticalAlignment="Center"
+                  Visibility="{Binding AppContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+              <TextBlock
+                  x:Name="PART_Title"
+                  Text="{TemplateBinding Title}"
+                  VerticalAlignment="Center" />
+              <Button
+                  x:Name="PART_SidebarToggle"
+                  Width="{StaticResource FluentXTitleBar.ButtonSize}"
+                  Height="{StaticResource FluentXTitleBar.ButtonSize}"
+                  Margin="4,0"
+                  Padding="0"
+                  AutomationProperties.Name="Toggle navigation pane"
+                  Command="{TemplateBinding SidebarToggleCommand}"
+                  Content="☰"
+                  Visibility="Collapsed" />
+              <ContentPresenter
+                  x:Name="PART_NavigationContent"
+                  Margin="4,0"
+                  Content="{TemplateBinding NavigationContent}"
+                  VerticalAlignment="Center"
+                  Visibility="{Binding NavigationContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+              <ContentPresenter
+                  x:Name="PART_TabsContent"
+                  Content="{TemplateBinding TabsContent}"
+                  VerticalAlignment="Center"
+                  Visibility="{Binding TabsContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+            </StackPanel>
+
+            <ContentPresenter
+                x:Name="PART_CenterContent"
+                Grid.Column="1"
+                MinWidth="{TemplateBinding CenterMinWidth}"
+                MaxWidth="{TemplateBinding CenterMaxWidth}"
+                Content="{TemplateBinding CenterContent}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Visibility="{Binding CenterContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+
+            <StackPanel
+                x:Name="PART_RightContent"
+                Grid.Column="2"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                VerticalAlignment="Center">
+              <ContentPresenter
+                  x:Name="PART_ActionsContent"
+                  Margin="4,0"
+                  Content="{TemplateBinding ActionsContent}"
+                  VerticalAlignment="Center"
+                  Visibility="{Binding ActionsContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+              <ContentPresenter
+                  x:Name="PART_QuickActionsContent"
+                  Margin="4,0"
+                  Content="{TemplateBinding QuickActionsContent}"
+                  VerticalAlignment="Center"
+                  Visibility="{Binding QuickActionsContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+              <ContentPresenter
+                  x:Name="PART_SettingsContent"
+                  Margin="4,0"
+                  Content="{TemplateBinding SettingsContent}"
+                  VerticalAlignment="Center"
+                  Visibility="{Binding SettingsContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+              <ContentPresenter x:Name="PART_CaptionButtons" VerticalAlignment="Center" />
+            </StackPanel>
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>
