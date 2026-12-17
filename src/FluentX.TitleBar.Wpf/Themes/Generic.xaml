@@ -189,12 +189,35 @@
                   </Grid>
                 </Button>
               </StackPanel>
-              <ContentPresenter
-                  x:Name="PART_SettingsContent"
+              <StackPanel
+                  x:Name="PART_SettingsContainer"
                   Margin="4,0"
-                  Content="{TemplateBinding SettingsContent}"
-                  VerticalAlignment="Center"
-                  Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
+                  Orientation="Horizontal"
+                  VerticalAlignment="Center">
+                <ContentPresenter
+                    x:Name="PART_SettingsContent"
+                    Content="{TemplateBinding SettingsContent}"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}"
+                    Visibility="Collapsed" />
+                <Button
+                    x:Name="PART_SettingsButton"
+                    Command="{TemplateBinding SettingsCommand}"
+                    ToolTip="Settings"
+                    Visibility="Collapsed">
+                  <Button.Style>
+                    <Style TargetType="{x:Type Button}" BasedOn="{StaticResource FluentXTitleBar.CaptionButtonStyle}">
+                      <Setter Property="Width" Value="{StaticResource FluentXTitleBar.ButtonSize}" />
+                      <Setter Property="Height" Value="{StaticResource FluentXTitleBar.ButtonSize}" />
+                      <Setter Property="AutomationProperties.Name" Value="Settings" />
+                    </Style>
+                  </Button.Style>
+                  <TextBlock
+                      FontFamily="Segoe MDL2 Assets"
+                      FontSize="16"
+                      Text="&#xE713;" />
+                </Button>
+              </StackPanel>
               <StackPanel x:Name="PART_CaptionButtons" Height="{TemplateBinding Height}" Orientation="Horizontal" VerticalAlignment="Center">
                 <StackPanel.Style>
                   <Style TargetType="{x:Type StackPanel}">

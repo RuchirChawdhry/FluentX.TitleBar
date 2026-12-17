@@ -184,12 +184,33 @@
                   </Grid>
                 </Button>
               </StackPanel>
-              <ContentPresenter
-                  x:Name="PART_SettingsContent"
+              <StackPanel
+                  x:Name="PART_SettingsContainer"
                   Margin="4,0"
-                  Content="{TemplateBinding SettingsContent}"
-                  VerticalAlignment="Center"
-                  Visibility="{Binding SettingsContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+                  Orientation="Horizontal"
+                  VerticalAlignment="Center">
+                <ContentPresenter
+                    x:Name="PART_SettingsContent"
+                    Content="{TemplateBinding SettingsContent}"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed" />
+                <Button
+                    x:Name="PART_SettingsButton"
+                    Width="{StaticResource FluentXTitleBar.ButtonSize}"
+                    Height="{StaticResource FluentXTitleBar.ButtonSize}"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    AutomationProperties.Name="Settings"
+                    Command="{TemplateBinding SettingsCommand}"
+                    ToolTipService.ToolTip="Settings"
+                    Visibility="Collapsed">
+                  <TextBlock
+                      FontFamily="Segoe MDL2 Assets"
+                      FontSize="16"
+                      Text="&#xE713;" />
+                </Button>
+              </StackPanel>
               <ContentPresenter x:Name="PART_CaptionButtons" VerticalAlignment="Center" />
             </StackPanel>
             </Grid>

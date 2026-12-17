@@ -27,6 +27,9 @@ public partial class FluentTitleBar : Control
     private FrameworkElement? _quickActionsContainer;
     private ContentPresenter? _quickActionsContentPresenter;
     private Button? _quickActionsButton;
+    private FrameworkElement? _settingsContainer;
+    private ContentPresenter? _settingsContentPresenter;
+    private Button? _settingsButton;
 
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
         nameof(Title), typeof(string), typeof(FluentTitleBar), new PropertyMetadata(string.Empty));
@@ -59,7 +62,7 @@ public partial class FluentTitleBar : Control
         nameof(QuickActionsIcon), typeof(Microsoft.UI.Xaml.Controls.IconSource), typeof(FluentTitleBar), new PropertyMetadata(null));
 
     public static readonly DependencyProperty SettingsContentProperty = DependencyProperty.Register(
-        nameof(SettingsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null));
+        nameof(SettingsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null, OnSettingsSlotChanged));
 
     public static readonly DependencyProperty ShowSidebarToggleProperty = DependencyProperty.Register(
         nameof(ShowSidebarToggle), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(false));
@@ -71,7 +74,7 @@ public partial class FluentTitleBar : Control
         nameof(ShowQuickActions), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true, OnQuickActionsSlotChanged));
 
     public static readonly DependencyProperty ShowSettingsProperty = DependencyProperty.Register(
-        nameof(ShowSettings), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true));
+        nameof(ShowSettings), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true, OnSettingsSlotChanged));
 
     public static readonly DependencyProperty WindowMenuCommandProperty = DependencyProperty.Register(
         nameof(WindowMenuCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null, OnWindowMenuCommandChanged));
@@ -83,7 +86,7 @@ public partial class FluentTitleBar : Control
         nameof(QuickActionsCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null, OnQuickActionsSlotChanged));
 
     public static readonly DependencyProperty SettingsCommandProperty = DependencyProperty.Register(
-        nameof(SettingsCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null));
+        nameof(SettingsCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null, OnSettingsSlotChanged));
 
     public static readonly DependencyProperty CenterWidthRatioProperty = DependencyProperty.Register(
         nameof(CenterWidthRatio), typeof(double), typeof(FluentTitleBar), new PropertyMetadata(0.4d));
@@ -193,6 +196,14 @@ public partial class FluentTitleBar : Control
         if (sender is FluentTitleBar titleBar)
         {
             titleBar.UpdateQuickActionsPresentation();
+        }
+    }
+
+    private static void OnSettingsSlotChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (sender is FluentTitleBar titleBar)
+        {
+            titleBar.UpdateSettingsPresentation();
         }
     }
 
@@ -404,6 +415,9 @@ public partial class FluentTitleBar : Control
         _quickActionsContainer = GetTemplateChild("PART_QuickActionsContainer") as FrameworkElement;
         _quickActionsContentPresenter = GetTemplateChild("PART_QuickActionsContent") as ContentPresenter;
         _quickActionsButton = GetTemplateChild("PART_QuickActionsButton") as Button;
+        _settingsContainer = GetTemplateChild("PART_SettingsContainer") as FrameworkElement;
+        _settingsContentPresenter = GetTemplateChild("PART_SettingsContent") as ContentPresenter;
+        _settingsButton = GetTemplateChild("PART_SettingsButton") as Button;
         if (_sidebarToggleButton is { } sidebarToggle)
         {
             sidebarToggle.Click += OnSidebarToggleClick;
@@ -411,6 +425,7 @@ public partial class FluentTitleBar : Control
 
         UpdateSidebarTogglePresentation();
         UpdateQuickActionsPresentation();
+        UpdateSettingsPresentation();
 
         FrameworkElement?[] interactiveParts =
         [
@@ -425,6 +440,7 @@ public partial class FluentTitleBar : Control
             GetTemplateChild("PART_QuickActionsContent") as FrameworkElement,
             GetTemplateChild("PART_QuickActionsButton") as FrameworkElement,
             GetTemplateChild("PART_SettingsContent") as FrameworkElement,
+            GetTemplateChild("PART_SettingsButton") as FrameworkElement,
         ];
         _interactiveParts = interactiveParts.OfType<FrameworkElement>().ToArray();
 
@@ -465,6 +481,26 @@ public partial class FluentTitleBar : Control
         }
 
         if (_quickActionsButton is { } button)
+        {
+            button.Visibility = showButton ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private void UpdateSettingsPresentation()
+    {
+        var showContent = ShowSettings && SettingsContent is not null;
+        var showButton = ShowSettings && SettingsContent is null && SettingsCommand is not null;
+        if (_settingsContainer is { } container)
+        {
+            container.Visibility = showContent || showButton ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (_settingsContentPresenter is { } contentPresenter)
+        {
+            contentPresenter.Visibility = showContent ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (_settingsButton is { } button)
         {
             button.Visibility = showButton ? Visibility.Visible : Visibility.Collapsed;
         }
