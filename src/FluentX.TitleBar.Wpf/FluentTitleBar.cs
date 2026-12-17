@@ -1,6 +1,8 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Shell;
 
 namespace FluentX.TitleBar.Wpf;
@@ -10,9 +12,16 @@ namespace FluentX.TitleBar.Wpf;
 /// </summary>
 public class FluentTitleBar : Control
 {
+    private const int WmNcHitTest = 0x0084;
+    private const int HtMaxButton = 9;
+    private static readonly DependencyPropertyDescriptor? ResizeModeDescriptor =
+        DependencyPropertyDescriptor.FromProperty(Window.ResizeModeProperty, typeof(Window));
+
     private Window? _attachedWindow;
     private WindowChrome? _previousWindowChrome;
     private WindowChrome? _appliedWindowChrome;
+    private HwndSource? _windowSource;
+    private Thickness _resizableBorderThickness;
     private WindowStyle _previousWindowStyle;
     private Button? _minimizeButton;
     private Button? _maximizeButton;
@@ -186,6 +195,10 @@ public class FluentTitleBar : Control
             appliedWindowChrome.GlassFrameThickness = new Thickness(0);
         }
 
+        var resizableBorderThickness = appliedWindowChrome.ResizeBorderThickness;
+        appliedWindowChrome.ResizeBorderThickness = IsResizable(window.ResizeMode)
+            ? resizableBorderThickness
+            : new Thickness(0);
         appliedWindowChrome.UseAeroCaptionButtons = false;
 
         try
@@ -193,17 +206,29 @@ public class FluentTitleBar : Control
             window.SetCurrentValue(Window.WindowStyleProperty, WindowStyle.None);
             window.SetCurrentValue(WindowChrome.WindowChromeProperty, appliedWindowChrome);
             window.Closed += OnAttachedWindowClosed;
+            window.SourceInitialized += OnWindowSourceInitialized;
+            ResizeModeDescriptor?.AddValueChanged(window, OnResizeModeChanged);
 
             _attachedWindow = window;
             _previousWindowChrome = previousWindowChrome;
             _appliedWindowChrome = appliedWindowChrome;
+            _resizableBorderThickness = resizableBorderThickness;
             _previousWindowStyle = previousWindowStyle;
             SetValue(IsAttachedPropertyKey, true);
+            AttachWindowSource(window);
         }
         catch
         {
+            window.Closed -= OnAttachedWindowClosed;
+            window.SourceInitialized -= OnWindowSourceInitialized;
+            ResizeModeDescriptor?.RemoveValueChanged(window, OnResizeModeChanged);
+            DetachWindowSource();
+            _attachedWindow = null;
+            _previousWindowChrome = null;
+            _appliedWindowChrome = null;
             window.SetCurrentValue(WindowChrome.WindowChromeProperty, previousWindowChrome);
             window.SetCurrentValue(Window.WindowStyleProperty, previousWindowStyle);
+            SetValue(IsAttachedPropertyKey, false);
             throw;
         }
     }
@@ -223,12 +248,16 @@ public class FluentTitleBar : Control
         }
 
         window.Closed -= OnAttachedWindowClosed;
+        window.SourceInitialized -= OnWindowSourceInitialized;
+        ResizeModeDescriptor?.RemoveValueChanged(window, OnResizeModeChanged);
+        DetachWindowSource();
         window.SetCurrentValue(WindowChrome.WindowChromeProperty, _previousWindowChrome);
         window.SetCurrentValue(Window.WindowStyleProperty, _previousWindowStyle);
 
         _attachedWindow = null;
         _previousWindowChrome = null;
         _appliedWindowChrome = null;
+        _resizableBorderThickness = default;
         SetValue(IsAttachedPropertyKey, false);
     }
 
@@ -254,6 +283,89 @@ public class FluentTitleBar : Control
         HookCaptionButton(_minimizeButton, OnMinimizeClick);
         HookCaptionButton(_maximizeButton, OnMaximizeRestoreClick);
         HookCaptionButton(_closeButton, OnCloseClick);
+        if (_attachedWindow is { } window)
+        {
+            AttachWindowSource(window);
+        }
+    }
+
+    private static bool IsResizable(ResizeMode resizeMode) =>
+        resizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip;
+
+    private void OnResizeModeChanged(object? sender, EventArgs e)
+    {
+        if (_attachedWindow is { } window && _appliedWindowChrome is { } chrome)
+        {
+            chrome.ResizeBorderThickness = IsResizable(window.ResizeMode)
+                ? _resizableBorderThickness
+                : new Thickness(0);
+        }
+    }
+
+    private void OnWindowSourceInitialized(object? sender, EventArgs e)
+    {
+        if (sender is Window window)
+        {
+            AttachWindowSource(window);
+        }
+    }
+
+    private void AttachWindowSource(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var source = HwndSource.FromHwnd(handle);
+        if (ReferenceEquals(_windowSource, source))
+        {
+            return;
+        }
+
+        DetachWindowSource();
+        _windowSource = source;
+        _windowSource?.AddHook(WindowProcedure);
+    }
+
+    private void DetachWindowSource()
+    {
+        _windowSource?.RemoveHook(WindowProcedure);
+        _windowSource = null;
+    }
+
+    private IntPtr WindowProcedure(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (message != WmNcHitTest || !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ||
+            _attachedWindow is not { } window || !IsResizable(window.ResizeMode) ||
+            _maximizeButton is not { IsEnabled: true, IsVisible: true } button ||
+            button.ActualWidth <= 0 || button.ActualHeight <= 0)
+        {
+            return IntPtr.Zero;
+        }
+
+        var packedPoint = lParam.ToInt64();
+        var screenPoint = new Point(
+            unchecked((short)(packedPoint & 0xffff)),
+            unchecked((short)(packedPoint >> 16)));
+
+        try
+        {
+            var topLeft = button.PointToScreen(new Point(0, 0));
+            var bottomRight = button.PointToScreen(new Point(button.ActualWidth, button.ActualHeight));
+            if (new Rect(topLeft, bottomRight).Contains(screenPoint))
+            {
+                handled = true;
+                return new IntPtr(HtMaxButton);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // The template can be disconnected while WPF is rebuilding the visual tree.
+        }
+
+        return IntPtr.Zero;
     }
 
     private double GetCaptionHeight()
