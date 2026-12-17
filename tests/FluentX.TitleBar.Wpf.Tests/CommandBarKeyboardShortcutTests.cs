@@ -1,0 +1,189 @@
+using System.Diagnostics;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using FluentX.TitleBar.Wpf;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
+using FlaUI.UIA3;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using FlaApplication = FlaUI.Core.Application;
+using FlaWindow = FlaUI.Core.AutomationElements.Window;
+using WpfApplication = System.Windows.Application;
+using WpfWindow = System.Windows.Window;
+
+namespace FluentX.TitleBar.Wpf.Tests;
+
+/// <summary>Verifies command bar shortcuts target only the active WPF window.</summary>
+[TestClass]
+public sealed class CommandBarKeyboardShortcutTests
+{
+    /// <summary>Exercises Ctrl+K selection and Escape restoration across two windows.</summary>
+    [TestMethod]
+    public void CtrlKAndEscapeStayWithinTheActiveWindow()
+    {
+        using var ready = new ManualResetEventSlim();
+        Exception? uiThreadException = null;
+        WpfApplication? wpfApplication = null;
+        Dispatcher? dispatcher = null;
+        WindowFixture? first = null;
+        WindowFixture? second = null;
+
+        var uiThread = new Thread(() =>
+        {
+            try
+            {
+                wpfApplication = new WpfApplication { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                dispatcher = Dispatcher.CurrentDispatcher;
+                first = CreateWindowFixture("First command window");
+                second = CreateWindowFixture("Second command window");
+                first.TitleBar.Attach(first.Window);
+                second.TitleBar.Attach(second.Window);
+                first.Window.Show();
+                second.Window.Show();
+                dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(ready.Set));
+                wpfApplication.Run();
+            }
+            catch (Exception exception)
+            {
+                uiThreadException = exception;
+                ready.Set();
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "WPF command bar UI"
+        };
+        uiThread.SetApartmentState(ApartmentState.STA);
+        uiThread.Start();
+
+        try
+        {
+            Assert.IsTrue(ready.Wait(TimeSpan.FromSeconds(10)), "The WPF windows did not finish loading.");
+            if (uiThreadException is not null)
+            {
+                throw new InvalidOperationException("The WPF UI thread failed to initialize.", uiThreadException);
+            }
+
+            Assert.IsNotNull(dispatcher);
+            Assert.IsNotNull(first);
+            Assert.IsNotNull(second);
+            var uiDispatcher = dispatcher ?? throw new InvalidOperationException("The WPF dispatcher was not created.");
+            var firstFixture = first ?? throw new InvalidOperationException("The first WPF window was not created.");
+            var secondFixture = second ?? throw new InvalidOperationException("The second WPF window was not created.");
+
+            using var automation = new UIA3Automation();
+            using var application = FlaApplication.Attach(Environment.ProcessId);
+            var firstAutomationWindow = WaitForWindow(application, automation, "First command window");
+            var secondAutomationWindow = WaitForWindow(application, automation, "Second command window");
+
+            FocusBody(firstFixture, firstAutomationWindow, uiDispatcher);
+            Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_K);
+            Assert.IsTrue(WaitForFocus(uiDispatcher, firstFixture.CommandBox), "Ctrl+K did not focus the first command field.");
+            Assert.AreEqual("First command", uiDispatcher.Invoke(() => firstFixture.CommandBox.SelectedText));
+            Assert.IsFalse(HasFocus(uiDispatcher, secondFixture.CommandBox), "The inactive window's command field received focus.");
+
+            Keyboard.Type(VirtualKeyShort.ESC);
+            Assert.IsTrue(WaitForFocus(uiDispatcher, firstFixture.BodyBox), "Escape did not restore the first window's prior focus.");
+
+            FocusBody(secondFixture, secondAutomationWindow, uiDispatcher);
+            Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_K);
+            Assert.IsTrue(WaitForFocus(uiDispatcher, secondFixture.CommandBox), "Ctrl+K did not focus the second command field.");
+            Assert.AreEqual("Second command", uiDispatcher.Invoke(() => secondFixture.CommandBox.SelectedText));
+            Assert.IsFalse(HasFocus(uiDispatcher, firstFixture.CommandBox), "The inactive window's command field received focus.");
+
+            Keyboard.Type(VirtualKeyShort.ESC);
+            Assert.IsTrue(WaitForFocus(uiDispatcher, secondFixture.BodyBox), "Escape did not restore the second window's prior focus.");
+        }
+        finally
+        {
+            if (dispatcher is not null)
+            {
+                dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() =>
+                {
+                    first?.Window.Close();
+                    second?.Window.Close();
+                    wpfApplication?.Shutdown();
+                }));
+            }
+
+            uiThread.Join(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    /// <summary>Creates a window with a selectable command field and a prior-focus target.</summary>
+    private static WindowFixture CreateWindowFixture(string title)
+    {
+        var commandBox = new TextBox
+        {
+            Text = title.StartsWith("First", StringComparison.Ordinal) ? "First command" : "Second command",
+            Width = 190,
+            Margin = new Thickness(12)
+        };
+        var bodyBox = new TextBox { Text = "Prior focus target", Margin = new Thickness(12) };
+        var titleBar = new FluentTitleBar { CenterContent = commandBox };
+        var layout = new DockPanel();
+        DockPanel.SetDock(titleBar, Dock.Top);
+        layout.Children.Add(titleBar);
+        layout.Children.Add(bodyBox);
+
+        var window = new WpfWindow
+        {
+            Title = title,
+            Width = 760,
+            Height = 360,
+            Content = layout
+        };
+        return new WindowFixture(window, titleBar, commandBox, bodyBox);
+    }
+
+    /// <summary>Finds a top-level window by its unique title, waiting for UI Automation to expose it.</summary>
+    private static FlaWindow WaitForWindow(Application application, UIA3Automation automation, string title)
+    {
+        var timeout = Stopwatch.StartNew();
+        while (timeout.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            var window = application.GetAllTopLevelWindows(automation)
+                .FirstOrDefault(candidate => candidate.Title == title);
+            if (window is not null)
+            {
+                return window;
+            }
+
+            Thread.Sleep(50);
+        }
+
+        Assert.Fail($"UI Automation did not find the window '{title}'.");
+        return null!;
+    }
+
+    /// <summary>Activates a FlaUI window and gives its body field keyboard focus.</summary>
+    private static void FocusBody(WindowFixture fixture, FlaWindow automationWindow, Dispatcher dispatcher)
+    {
+        automationWindow.SetForeground();
+        dispatcher.Invoke(() =>
+        {
+            fixture.Window.Activate();
+            fixture.BodyBox.Focus();
+            Keyboard.Focus(fixture.BodyBox);
+        });
+        Assert.IsTrue(WaitForFocus(dispatcher, fixture.BodyBox), "The body field did not receive initial focus.");
+    }
+
+    /// <summary>Waits until WPF reports the requested keyboard focus element.</summary>
+    private static bool WaitForFocus(Dispatcher dispatcher, IInputElement target) =>
+        SpinWait.SpinUntil(() => HasFocus(dispatcher, target), TimeSpan.FromSeconds(5));
+
+    /// <summary>Reads the focused element on the WPF dispatcher.</summary>
+    private static bool HasFocus(Dispatcher dispatcher, IInputElement target) =>
+        dispatcher.Invoke(() => ReferenceEquals(Keyboard.FocusedElement, target));
+
+    /// <summary>Groups the UI objects belonging to one keyboard-routing test window.</summary>
+    private sealed record WindowFixture(
+        WpfWindow Window,
+        FluentTitleBar TitleBar,
+        TextBox CommandBox,
+        TextBox BodyBox);
+}

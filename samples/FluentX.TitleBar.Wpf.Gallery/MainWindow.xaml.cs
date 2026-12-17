@@ -12,7 +12,35 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        TitleBar.CommandBarFocusCommand = new DelegateCommand(FocusCommandBar);
+        TitleBar.CommandBarDismissCommand = new DelegateCommand(DismissCommandBar);
         TitleBar.Attach(this);
+    }
+
+    /// <summary>Focuses the normal field or opens the compact field popup.</summary>
+    private void FocusCommandBar(bool compact)
+    {
+        if (compact)
+        {
+            CompactSearchPopup.IsOpen = true;
+            return;
+        }
+
+        CommandBox.Focus();
+        CommandBox.SelectAll();
+    }
+
+    /// <summary>Closes the gallery popup associated with the active command field.</summary>
+    private void DismissCommandBar(bool compact)
+    {
+        if (compact)
+        {
+            CompactSearchPopup.IsOpen = false;
+        }
+        else
+        {
+            CommandSuggestionsPopup.IsOpen = false;
+        }
     }
 
     /// <summary>Updates the normal field hint and opens its static sample popup while editing.</summary>
@@ -56,4 +84,21 @@ public partial class MainWindow : Window
         CompactCommandPlaceholder.Visibility = string.IsNullOrEmpty(CompactCommandBox.Text)
             ? Visibility.Visible
             : Visibility.Collapsed;
+
+    /// <summary>Adapts a boolean command parameter to gallery focus and dismissal actions.</summary>
+    private sealed class DelegateCommand(Action<bool> execute) : ICommand
+    {
+        /// <summary>Connects command-state listeners to WPF's shared requery event.</summary>
+        public event EventHandler? CanExecuteChanged
+        {
+            add => CommandManager.RequerySuggested += value;
+            remove => CommandManager.RequerySuggested -= value;
+        }
+
+        /// <summary>Allows the gallery command whenever the title bar invokes it.</summary>
+        public bool CanExecute(object? parameter) => true;
+
+        /// <summary>Executes the action with the requested compact-layout state.</summary>
+        public void Execute(object? parameter) => execute(parameter is true);
+    }
 }

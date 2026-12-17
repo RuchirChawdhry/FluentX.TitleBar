@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 
 namespace FluentX.TitleBar.WinUI.Gallery;
 
@@ -18,7 +20,36 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         CommandBox.ItemsSource = SampleSuggestions;
+        TitleBar.CommandBarFocusCommand = new DelegateCommand(FocusCommandBar);
+        TitleBar.CommandBarDismissCommand = new DelegateCommand(DismissCommandBar);
         TitleBar.Attach(this);
+    }
+
+    /// <summary>Focuses the normal field or opens the compact field flyout.</summary>
+    private void FocusCommandBar(bool compact)
+    {
+        if (compact)
+        {
+            CompactSearchFlyout.ShowAt(CompactSearchButton);
+            return;
+        }
+
+        CommandBox.Focus(FocusState.Programmatic);
+        SelectCommandText(CommandBox);
+        CommandBox.IsSuggestionListOpen = true;
+    }
+
+    /// <summary>Closes the gallery flyout associated with the active command field.</summary>
+    private void DismissCommandBar(bool compact)
+    {
+        if (compact)
+        {
+            CompactSearchFlyout.Hide();
+        }
+        else
+        {
+            CommandBox.IsSuggestionListOpen = false;
+        }
     }
 
     /// <summary>Displays the static gallery suggestions after the field receives focus.</summary>
@@ -46,7 +77,38 @@ public sealed partial class MainWindow : Window
         {
             commandBox.ItemsSource = SampleSuggestions;
             commandBox.Focus(FocusState.Programmatic);
+            SelectCommandText(commandBox);
             commandBox.IsSuggestionListOpen = true;
         }
+    }
+
+    /// <summary>Selects existing text in an AutoSuggestBox's editable text box.</summary>
+    private static void SelectCommandText(DependencyObject parent)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is TextBox textBox)
+            {
+                textBox.SelectAll();
+                return;
+            }
+
+            SelectCommandText(child);
+        }
+    }
+
+    /// <summary>Adapts a boolean command parameter to gallery focus and dismissal actions.</summary>
+    private sealed class DelegateCommand(Action<bool> execute) : System.Windows.Input.ICommand
+    {
+        /// <summary>Provides the command-state event required by ICommand.</summary>
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
+
+        /// <summary>Allows the gallery command whenever the title bar invokes it.</summary>
+        public bool CanExecute(object? parameter) => true;
+
+        /// <summary>Executes the action with the requested compact-layout state.</summary>
+        public void Execute(object? parameter) => execute(parameter is true);
     }
 }

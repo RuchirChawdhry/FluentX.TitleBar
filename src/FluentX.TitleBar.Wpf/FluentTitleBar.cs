@@ -48,6 +48,9 @@ public class FluentTitleBar : Control
     private Popup? _actionsOverflowPopup;
     private ContentPresenter? _actionsOverflowContentPresenter;
     private bool _isCompactLayout;
+    private bool _isCommandBarOpen;
+    private bool _isInputHooked;
+    private IInputElement? _previousFocusedElement;
 
     static FluentTitleBar() => DefaultStyleKeyProperty.OverrideMetadata(
         typeof(FluentTitleBar), new FrameworkPropertyMetadata(typeof(FluentTitleBar)));
@@ -83,6 +86,15 @@ public class FluentTitleBar : Control
 
     public static readonly DependencyProperty ShowCenterContentProperty = DependencyProperty.Register(
         nameof(ShowCenterContent), typeof(bool), typeof(FluentTitleBar), new FrameworkPropertyMetadata(true, OnAdaptiveContentChanged));
+
+    public static readonly DependencyProperty IsCommandBarShortcutEnabledProperty = DependencyProperty.Register(
+        nameof(IsCommandBarShortcutEnabled), typeof(bool), typeof(FluentTitleBar), new FrameworkPropertyMetadata(true));
+
+    public static readonly DependencyProperty CommandBarFocusCommandProperty = DependencyProperty.Register(
+        nameof(CommandBarFocusCommand), typeof(ICommand), typeof(FluentTitleBar), new FrameworkPropertyMetadata(null));
+
+    public static readonly DependencyProperty CommandBarDismissCommandProperty = DependencyProperty.Register(
+        nameof(CommandBarDismissCommand), typeof(ICommand), typeof(FluentTitleBar), new FrameworkPropertyMetadata(null));
 
     public static readonly DependencyProperty ActionsContentProperty = DependencyProperty.Register(
         nameof(ActionsContent), typeof(object), typeof(FluentTitleBar), new FrameworkPropertyMetadata(null, OnAdaptiveContentChanged));
@@ -178,6 +190,15 @@ public class FluentTitleBar : Control
 
     /// <summary>Gets or sets whether centered command field content is shown.</summary>
     public bool ShowCenterContent { get => (bool)GetValue(ShowCenterContentProperty); set => SetValue(ShowCenterContentProperty, value); }
+
+    /// <summary>Gets or sets whether Ctrl+K and Escape command bar shortcuts are enabled.</summary>
+    public bool IsCommandBarShortcutEnabled { get => (bool)GetValue(IsCommandBarShortcutEnabledProperty); set => SetValue(IsCommandBarShortcutEnabledProperty, value); }
+
+    /// <summary>Gets or sets the host command that opens and focuses custom command content.</summary>
+    public ICommand? CommandBarFocusCommand { get => (ICommand?)GetValue(CommandBarFocusCommandProperty); set => SetValue(CommandBarFocusCommandProperty, value); }
+
+    /// <summary>Gets or sets the host command that dismisses custom command content.</summary>
+    public ICommand? CommandBarDismissCommand { get => (ICommand?)GetValue(CommandBarDismissCommandProperty); set => SetValue(CommandBarDismissCommandProperty, value); }
 
     /// <summary>Gets or sets additional command content.</summary>
     public object? ActionsContent { get => GetValue(ActionsContentProperty); set => SetValue(ActionsContentProperty, value); }
@@ -313,6 +334,8 @@ public class FluentTitleBar : Control
             window.Closed += OnAttachedWindowClosed;
             window.SourceInitialized += OnWindowSourceInitialized;
             LayoutUpdated += OnLayoutUpdated;
+            InputManager.Current.PreProcessInput += OnPreProcessInput;
+            _isInputHooked = true;
             ResizeModeDescriptor?.AddValueChanged(window, OnResizeModeChanged);
 
             _attachedWindow = window;
@@ -328,6 +351,12 @@ public class FluentTitleBar : Control
             window.Closed -= OnAttachedWindowClosed;
             window.SourceInitialized -= OnWindowSourceInitialized;
             LayoutUpdated -= OnLayoutUpdated;
+            if (_isInputHooked)
+            {
+                InputManager.Current.PreProcessInput -= OnPreProcessInput;
+                _isInputHooked = false;
+            }
+
             ResizeModeDescriptor?.RemoveValueChanged(window, OnResizeModeChanged);
             DetachWindowSource();
             _attachedWindow = null;
@@ -357,6 +386,12 @@ public class FluentTitleBar : Control
         window.Closed -= OnAttachedWindowClosed;
         window.SourceInitialized -= OnWindowSourceInitialized;
         LayoutUpdated -= OnLayoutUpdated;
+        if (_isInputHooked)
+        {
+            InputManager.Current.PreProcessInput -= OnPreProcessInput;
+            _isInputHooked = false;
+        }
+
         ResizeModeDescriptor?.RemoveValueChanged(window, OnResizeModeChanged);
         DetachWindowSource();
         window.SetCurrentValue(WindowChrome.WindowChromeProperty, _previousWindowChrome);
@@ -366,7 +401,180 @@ public class FluentTitleBar : Control
         _previousWindowChrome = null;
         _appliedWindowChrome = null;
         _resizableBorderThickness = default;
+        _isCommandBarOpen = false;
+        _previousFocusedElement = null;
         SetValue(IsAttachedPropertyKey, false);
+    }
+
+    /// <summary>Handles command bar shortcuts only while this title bar's window is active.</summary>
+    private void OnPreProcessInput(object sender, PreProcessInputEventArgs args)
+    {
+        if (args.StagingItem.Input is not KeyEventArgs keyArgs || !keyArgs.IsDown ||
+            _attachedWindow is not { IsActive: true, IsVisible: true } window ||
+            !IsCommandBarShortcutEnabled || !IsVisible || !IsEnabled || !ShowCenterContent)
+        {
+            return;
+        }
+
+        if (keyArgs.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            keyArgs.Handled = TryFocusCommandBar();
+            return;
+        }
+
+        if (keyArgs.Key == Key.Escape && _isCommandBarOpen)
+        {
+            keyArgs.Handled = TryDismissCommandBar();
+        }
+    }
+
+    /// <summary>Focuses the active command field or delegates focus to the host.</summary>
+    private bool TryFocusCommandBar()
+    {
+        var compact = _isCompactLayout;
+        if (!IsCommandBarAvailable(compact))
+        {
+            return false;
+        }
+
+        var focusCommand = CommandBarFocusCommand;
+        if (focusCommand is not null && !focusCommand.CanExecute(compact))
+        {
+            return false;
+        }
+
+        var target = focusCommand is null ? FindCommandBarFocusTarget(compact) : null;
+        if (focusCommand is null && target is null)
+        {
+            return false;
+        }
+
+        var wasOpen = _isCommandBarOpen;
+        if (!wasOpen)
+        {
+            _previousFocusedElement = Keyboard.FocusedElement;
+        }
+
+        if (focusCommand is not null)
+        {
+            focusCommand.Execute(compact);
+            _isCommandBarOpen = true;
+            return true;
+        }
+
+        if (target is null || Keyboard.Focus(target) is null)
+        {
+            if (!wasOpen)
+            {
+                _previousFocusedElement = null;
+            }
+
+            return false;
+        }
+
+        if (target is TextBoxBase textBox)
+        {
+            textBox.SelectAll();
+        }
+
+        _isCommandBarOpen = true;
+        return true;
+    }
+
+    /// <summary>Dismisses custom command content and restores the focus saved by Ctrl+K.</summary>
+    private bool TryDismissCommandBar()
+    {
+        var dismissCommand = CommandBarDismissCommand;
+        if (dismissCommand is not null)
+        {
+            if (!dismissCommand.CanExecute(_isCompactLayout))
+            {
+                return false;
+            }
+
+            dismissCommand.Execute(_isCompactLayout);
+        }
+
+        _isCommandBarOpen = false;
+        var previousFocusedElement = _previousFocusedElement;
+        _previousFocusedElement = null;
+        if (previousFocusedElement is not null && _attachedWindow is { IsVisible: true } window)
+        {
+            window.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                if (window.IsVisible && window.IsActive)
+                {
+                    Keyboard.Focus(previousFocusedElement);
+                }
+            }));
+        }
+
+        return true;
+    }
+
+    /// <summary>Checks that the active command field is visible and available for keyboard focus.</summary>
+    private bool IsCommandBarAvailable(bool compact)
+    {
+        var presenter = compact ? _compactCenterContentPresenter : _centerContentPresenter;
+        return _attachedWindow is { IsActive: true, IsVisible: true } &&
+            IsVisible && IsEnabled && ShowCenterContent &&
+            presenter is { Visibility: Visibility.Visible, IsVisible: true };
+    }
+
+    /// <summary>Finds a text input or focusable element in the active command field.</summary>
+    private UIElement? FindCommandBarFocusTarget(bool compact)
+    {
+        var presenter = compact ? _compactCenterContentPresenter : _centerContentPresenter;
+        if (presenter is null)
+        {
+            return null;
+        }
+
+        return FindTextInput(presenter) ?? FindFocusableElement(presenter);
+    }
+
+    /// <summary>Finds the first visible text input below a command content presenter.</summary>
+    private static UIElement? FindTextInput(DependencyObject parent)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is TextBoxBase textBox && textBox.IsVisible && textBox.IsEnabled && textBox.Focusable)
+            {
+                return textBox;
+            }
+
+            var nested = FindTextInput(child);
+            if (nested is not null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Finds the first visible focusable element below command content.</summary>
+    private static UIElement? FindFocusableElement(DependencyObject parent)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is UIElement element && element.IsVisible && element.IsEnabled && element.Focusable)
+            {
+                return element;
+            }
+
+            var nested = FindFocusableElement(child);
+            if (nested is not null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Applies the template and reconnects caption and hit-test parts.</summary>

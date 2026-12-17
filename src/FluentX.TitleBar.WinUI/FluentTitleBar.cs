@@ -2,10 +2,12 @@ using System.Windows.Input;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Windowing;
 using Windows.UI;
 using Windows.Foundation;
 using Windows.Graphics;
+using Windows.System;
 
 namespace FluentX.TitleBar.WinUI;
 
@@ -21,6 +23,11 @@ public partial class FluentTitleBar : Control
     private NativeTitleBarState? _previousTitleBarState;
     private RectInt32[]? _previousPassthroughRegions;
     private RectInt32[]? _currentPassthroughRegions;
+    private UIElement? _keyboardScope;
+    private KeyboardAccelerator? _focusAccelerator;
+    private KeyboardAccelerator? _dismissAccelerator;
+    private DependencyObject? _previousFocusedElement;
+    private bool _isCommandBarOpen;
     private FrameworkElement[] _interactiveParts = [];
     private Button? _sidebarToggleButton;
     private TextBlock? _sidebarToggleGlyph;
@@ -71,6 +78,15 @@ public partial class FluentTitleBar : Control
 
     public static readonly DependencyProperty ShowCenterContentProperty = DependencyProperty.Register(
         nameof(ShowCenterContent), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true, OnAdaptiveContentChanged));
+
+    public static readonly DependencyProperty IsCommandBarShortcutEnabledProperty = DependencyProperty.Register(
+        nameof(IsCommandBarShortcutEnabled), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true));
+
+    public static readonly DependencyProperty CommandBarFocusCommandProperty = DependencyProperty.Register(
+        nameof(CommandBarFocusCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null));
+
+    public static readonly DependencyProperty CommandBarDismissCommandProperty = DependencyProperty.Register(
+        nameof(CommandBarDismissCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null));
 
     public static readonly DependencyProperty ActionsContentProperty = DependencyProperty.Register(
         nameof(ActionsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null, OnAdaptiveContentChanged));
@@ -165,6 +181,15 @@ public partial class FluentTitleBar : Control
 
     /// <summary>Gets or sets whether centered content is shown.</summary>
     public bool ShowCenterContent { get => (bool)GetValue(ShowCenterContentProperty); set => SetValue(ShowCenterContentProperty, value); }
+
+    /// <summary>Gets or sets whether Ctrl+K and Escape command bar shortcuts are enabled.</summary>
+    public bool IsCommandBarShortcutEnabled { get => (bool)GetValue(IsCommandBarShortcutEnabledProperty); set => SetValue(IsCommandBarShortcutEnabledProperty, value); }
+
+    /// <summary>Gets or sets the host command that opens and focuses custom command content.</summary>
+    public ICommand? CommandBarFocusCommand { get => (ICommand?)GetValue(CommandBarFocusCommandProperty); set => SetValue(CommandBarFocusCommandProperty, value); }
+
+    /// <summary>Gets or sets the host command that dismisses custom command content.</summary>
+    public ICommand? CommandBarDismissCommand { get => (ICommand?)GetValue(CommandBarDismissCommandProperty); set => SetValue(CommandBarDismissCommandProperty, value); }
 
     /// <summary>Gets or sets additional command content.</summary>
     public object? ActionsContent { get => GetValue(ActionsContentProperty); set => SetValue(ActionsContentProperty, value); }
@@ -321,6 +346,7 @@ public partial class FluentTitleBar : Control
             _attachedWindow = window;
             window.Activated += OnWindowActivated;
             window.Closed += OnWindowClosed;
+            AttachKeyboardAccelerators(window);
             LayoutUpdated += OnLayoutUpdated;
             SynchronizeXamlRoot(window);
             ApplyCaptionColors();
@@ -331,6 +357,7 @@ public partial class FluentTitleBar : Control
         {
             window.Activated -= OnWindowActivated;
             window.Closed -= OnWindowClosed;
+            DetachKeyboardAccelerators();
             LayoutUpdated -= OnLayoutUpdated;
             if (_attachedXamlRoot is { } root)
             {
@@ -384,6 +411,7 @@ public partial class FluentTitleBar : Control
 
         window.Activated -= OnWindowActivated;
         window.Closed -= OnWindowClosed;
+        DetachKeyboardAccelerators();
         LayoutUpdated -= OnLayoutUpdated;
         if (_attachedXamlRoot is { } root)
         {
@@ -424,6 +452,218 @@ public partial class FluentTitleBar : Control
         _previousTitleBarState = null;
         _previousPassthroughRegions = null;
         _currentPassthroughRegions = null;
+        _previousFocusedElement = null;
+        _isCommandBarOpen = false;
+    }
+
+    /// <summary>Registers window-scoped Ctrl+K and Escape accelerators.</summary>
+    private void AttachKeyboardAccelerators(Window window)
+    {
+        if (window.Content is not UIElement root)
+        {
+            return;
+        }
+
+        _keyboardScope = root;
+        _focusAccelerator = new KeyboardAccelerator
+        {
+            Key = VirtualKey.K,
+            Modifiers = VirtualKeyModifiers.Control,
+            ScopeOwner = root
+        };
+        _focusAccelerator.Invoked += OnFocusAcceleratorInvoked;
+        root.KeyboardAccelerators.Add(_focusAccelerator);
+
+        _dismissAccelerator = new KeyboardAccelerator
+        {
+            Key = VirtualKey.Escape,
+            ScopeOwner = root
+        };
+        _dismissAccelerator.Invoked += OnDismissAcceleratorInvoked;
+        root.KeyboardAccelerators.Add(_dismissAccelerator);
+    }
+
+    /// <summary>Removes per-window keyboard accelerators during detach or failed attach.</summary>
+    private void DetachKeyboardAccelerators()
+    {
+        if (_focusAccelerator is { } focusAccelerator)
+        {
+            focusAccelerator.Invoked -= OnFocusAcceleratorInvoked;
+            _keyboardScope?.KeyboardAccelerators.Remove(focusAccelerator);
+        }
+
+        if (_dismissAccelerator is { } dismissAccelerator)
+        {
+            dismissAccelerator.Invoked -= OnDismissAcceleratorInvoked;
+            _keyboardScope?.KeyboardAccelerators.Remove(dismissAccelerator);
+        }
+
+        _focusAccelerator = null;
+        _dismissAccelerator = null;
+        _keyboardScope = null;
+    }
+
+    /// <summary>Handles Ctrl+K only when this attached command field is available.</summary>
+    private void OnFocusAcceleratorInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = IsCommandBarShortcutEnabled && TryFocusCommandBar();
+    }
+
+    /// <summary>Handles Escape only while this title bar has opened its command field.</summary>
+    private void OnDismissAcceleratorInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = IsCommandBarShortcutEnabled && _isCommandBarOpen && TryDismissCommandBar();
+    }
+
+    /// <summary>Focuses the active command field or delegates focus to the host.</summary>
+    private bool TryFocusCommandBar()
+    {
+        var compact = _isCompactLayout;
+        if (!IsCommandBarAvailable(compact) || _attachedWindow?.Content?.XamlRoot is not { } xamlRoot)
+        {
+            return false;
+        }
+
+        var focusCommand = CommandBarFocusCommand;
+        if (focusCommand is not null && !focusCommand.CanExecute(compact))
+        {
+            return false;
+        }
+
+        var target = focusCommand is null ? FindCommandBarFocusTarget(compact) : null;
+        if (focusCommand is null && target is null)
+        {
+            return false;
+        }
+
+        var wasOpen = _isCommandBarOpen;
+        if (!wasOpen)
+        {
+            _previousFocusedElement = FocusManager.GetFocusedElement(xamlRoot);
+        }
+
+        if (focusCommand is not null)
+        {
+            focusCommand.Execute(compact);
+            _isCommandBarOpen = true;
+            return true;
+        }
+
+        if (target is null || !target.Focus(FocusState.Programmatic))
+        {
+            if (!wasOpen)
+            {
+                _previousFocusedElement = null;
+            }
+
+            return false;
+        }
+
+        if (target is TextBox textBox)
+        {
+            textBox.SelectAll();
+        }
+
+        _isCommandBarOpen = true;
+        return true;
+    }
+
+    /// <summary>Dismisses custom command content and restores the focus saved by Ctrl+K.</summary>
+    private bool TryDismissCommandBar()
+    {
+        var dismissCommand = CommandBarDismissCommand;
+        if (dismissCommand is not null)
+        {
+            if (!dismissCommand.CanExecute(_isCompactLayout))
+            {
+                return false;
+            }
+
+            dismissCommand.Execute(_isCompactLayout);
+        }
+
+        _isCommandBarOpen = false;
+        var previousFocusedElement = _previousFocusedElement;
+        _previousFocusedElement = null;
+        if (previousFocusedElement is UIElement previousElement &&
+            _attachedWindow is { } window && window.Content?.XamlRoot is { } xamlRoot)
+        {
+            window.DispatcherQueue.TryEnqueue(() =>
+            {
+                if (window.Content?.XamlRoot == xamlRoot && previousElement.XamlRoot == xamlRoot)
+                {
+                    previousElement.Focus(FocusState.Programmatic);
+                }
+            });
+        }
+
+        return true;
+    }
+
+    /// <summary>Checks that the attached command presenter is visible and available for focus.</summary>
+    private bool IsCommandBarAvailable(bool compact)
+    {
+        var presenter = compact ? _compactCenterContentPresenter : _centerContentPresenter;
+        return _attachedWindow is not null && _keyboardScope is not null &&
+            _attachedWindow.Content?.XamlRoot is not null && XamlRoot is not null &&
+            Visibility == Visibility.Visible && IsEnabled && ShowCenterContent &&
+            presenter is { Visibility: Visibility.Visible, XamlRoot: not null };
+    }
+
+    /// <summary>Finds a text input or focusable element in the active command field.</summary>
+    private UIElement? FindCommandBarFocusTarget(bool compact)
+    {
+        var presenter = compact ? _compactCenterContentPresenter : _centerContentPresenter;
+        if (presenter is null)
+        {
+            return null;
+        }
+
+        return FindTextInput(presenter) ?? FindFocusableElement(presenter);
+    }
+
+    /// <summary>Finds the first visible text input below a command content presenter.</summary>
+    private static UIElement? FindTextInput(DependencyObject parent)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is TextBox textBox && textBox.Visibility == Visibility.Visible && textBox.IsEnabled)
+            {
+                return textBox;
+            }
+
+            var nested = FindTextInput(child);
+            if (nested is not null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Finds the first visible focusable element below command content.</summary>
+    private static UIElement? FindFocusableElement(DependencyObject parent)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            if (child is Control control && control.Visibility == Visibility.Visible && control.IsEnabled && control.IsTabStop)
+            {
+                return control;
+            }
+
+            var nested = FindFocusableElement(child);
+            if (nested is not null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
     }
 
     private void UpdateNativeInsets(Window window, AppWindowTitleBar nativeTitleBar)
