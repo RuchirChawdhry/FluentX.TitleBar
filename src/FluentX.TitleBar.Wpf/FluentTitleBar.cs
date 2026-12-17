@@ -241,6 +241,16 @@ public class FluentTitleBar : Control
         _maximizeButton = GetTemplateChild("PART_MaximizeButton") as Button;
         _closeButton = GetTemplateChild("PART_CloseButton") as Button;
 
+        HookContentPart("PART_AppContent");
+        HookContentPart("PART_Title");
+        HookContentPart("PART_SidebarToggle");
+        HookContentPart("PART_NavigationContent");
+        HookContentPart("PART_TabsContent");
+        HookContentPart("PART_CenterContent");
+        HookContentPart("PART_ActionsContent");
+        HookContentPart("PART_QuickActionsContent");
+        HookContentPart("PART_SettingsContent");
+
         HookCaptionButton(_minimizeButton, OnMinimizeClick);
         HookCaptionButton(_maximizeButton, OnMaximizeRestoreClick);
         HookCaptionButton(_closeButton, OnCloseClick);
@@ -265,6 +275,14 @@ public class FluentTitleBar : Control
 
         WindowChrome.SetIsHitTestVisibleInChrome(button, true);
         button.Click += handler;
+    }
+
+    private void HookContentPart(string partName)
+    {
+        if (GetTemplateChild(partName) is FrameworkElement element)
+        {
+            WindowChrome.SetIsHitTestVisibleInChrome(element, true);
+        }
     }
 
     private void UnhookCaptionButtons()

@@ -1,8 +1,11 @@
 using System.Windows.Input;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Windowing;
 using Windows.UI;
+using Windows.Foundation;
+using Windows.Graphics;
 
 namespace FluentX.TitleBar.WinUI;
 
@@ -13,7 +16,11 @@ public partial class FluentTitleBar : Control
 {
     private Window? _attachedWindow;
     private AppWindowTitleBar? _nativeTitleBar;
+    private InputNonClientPointerSource? _nonClientPointerSource;
     private NativeTitleBarState? _previousTitleBarState;
+    private RectInt32[]? _previousPassthroughRegions;
+    private RectInt32[]? _currentPassthroughRegions;
+    private FrameworkElement[] _interactiveParts = [];
 
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
         nameof(Title), typeof(string), typeof(FluentTitleBar), new PropertyMetadata(string.Empty));
@@ -184,6 +191,8 @@ public partial class FluentTitleBar : Control
 
         var nativeTitleBar = window.AppWindow.TitleBar;
         var previousState = NativeTitleBarState.Capture(nativeTitleBar, Height, Padding);
+        var nonClientPointerSource = InputNonClientPointerSource.GetForWindowId(window.AppWindow.Id);
+        var previousPassthroughRegions = nonClientPointerSource.GetRegionRects(NonClientRegionKind.Passthrough);
 
         try
         {
@@ -203,15 +212,25 @@ public partial class FluentTitleBar : Control
             nativeTitleBar.ButtonInactiveForegroundColor = InactiveCaptionForegroundColor;
 
             _nativeTitleBar = nativeTitleBar;
+            _nonClientPointerSource = nonClientPointerSource;
             _previousTitleBarState = previousState;
+            _previousPassthroughRegions = previousPassthroughRegions;
+            _currentPassthroughRegions = null;
             _attachedWindow = window;
+            LayoutUpdated += OnLayoutUpdated;
             UpdateNativeInsets(window, nativeTitleBar);
+            UpdateInteractiveRegions();
         }
         catch
         {
+            LayoutUpdated -= OnLayoutUpdated;
+            RestorePassthroughRegions(nonClientPointerSource, previousPassthroughRegions);
             _attachedWindow = null;
             _nativeTitleBar = null;
+            _nonClientPointerSource = null;
             _previousTitleBarState = null;
+            _previousPassthroughRegions = null;
+            _currentPassthroughRegions = null;
             previousState.Restore(nativeTitleBar);
             Height = previousState.Height;
             Padding = previousState.Padding;
@@ -232,12 +251,17 @@ public partial class FluentTitleBar : Control
             throw new InvalidOperationException("The title bar must be detached on the window's UI thread.");
         }
 
+        LayoutUpdated -= OnLayoutUpdated;
+        RestorePassthroughRegions(_nonClientPointerSource, _previousPassthroughRegions);
         _previousTitleBarState.Restore(_nativeTitleBar);
         Height = _previousTitleBarState.Height;
         Padding = _previousTitleBarState.Padding;
         _attachedWindow = null;
         _nativeTitleBar = null;
+        _nonClientPointerSource = null;
         _previousTitleBarState = null;
+        _previousPassthroughRegions = null;
+        _currentPassthroughRegions = null;
     }
 
     private void UpdateNativeInsets(Window window, AppWindowTitleBar nativeTitleBar)
@@ -255,6 +279,122 @@ public partial class FluentTitleBar : Control
 
     private double GetRasterizationScale(Window window) =>
         window.Content?.XamlRoot?.RasterizationScale ?? XamlRoot?.RasterizationScale ?? 1d;
+
+    protected override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+
+        FrameworkElement?[] interactiveParts =
+        [
+            GetTemplateChild("PART_AppContent") as FrameworkElement,
+            GetTemplateChild("PART_Title") as FrameworkElement,
+            GetTemplateChild("PART_SidebarToggle") as FrameworkElement,
+            GetTemplateChild("PART_NavigationContent") as FrameworkElement,
+            GetTemplateChild("PART_TabsContent") as FrameworkElement,
+            GetTemplateChild("PART_CenterContent") as FrameworkElement,
+            GetTemplateChild("PART_ActionsContent") as FrameworkElement,
+            GetTemplateChild("PART_QuickActionsContent") as FrameworkElement,
+            GetTemplateChild("PART_SettingsContent") as FrameworkElement,
+        ];
+        _interactiveParts = interactiveParts.OfType<FrameworkElement>().ToArray();
+
+        UpdateInteractiveRegions();
+    }
+
+    private void OnLayoutUpdated(object? sender, object args) => UpdateInteractiveRegions();
+
+    private void UpdateInteractiveRegions()
+    {
+        var window = _attachedWindow;
+        var pointerSource = _nonClientPointerSource;
+        var root = window?.Content?.XamlRoot;
+        if (window is null || pointerSource is null || root is null)
+        {
+            return;
+        }
+
+        var scale = root.RasterizationScale;
+        if (!double.IsFinite(scale) || scale <= 0)
+        {
+            return;
+        }
+
+        var regions = new List<RectInt32>(_interactiveParts.Length);
+        foreach (var part in _interactiveParts)
+        {
+            if (part.Visibility != Visibility.Visible || part.XamlRoot != root ||
+                part.ActualWidth <= 0 || part.ActualHeight <= 0)
+            {
+                continue;
+            }
+
+            var transform = part.TransformToVisual(null);
+            var bounds = transform.TransformBounds(new Rect(0, 0, part.ActualWidth, part.ActualHeight));
+            if (TryCreateRegion(bounds, scale, out var region))
+            {
+                regions.Add(region);
+            }
+        }
+
+        var nextRegions = regions.ToArray();
+        if (_currentPassthroughRegions is { } current && current.AsSpan().SequenceEqual(nextRegions))
+        {
+            return;
+        }
+
+        if (nextRegions.Length == 0)
+        {
+            pointerSource.ClearRegionRects(NonClientRegionKind.Passthrough);
+        }
+        else
+        {
+            pointerSource.SetRegionRects(NonClientRegionKind.Passthrough, nextRegions);
+        }
+
+        _currentPassthroughRegions = nextRegions;
+    }
+
+    private static bool TryCreateRegion(Rect bounds, double scale, out RectInt32 region)
+    {
+        region = default;
+        if (!double.IsFinite(bounds.X) || !double.IsFinite(bounds.Y) ||
+            !double.IsFinite(bounds.Width) || !double.IsFinite(bounds.Height) ||
+            bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            return false;
+        }
+
+        var x = (int)Math.Round(bounds.X * scale);
+        var y = (int)Math.Round(bounds.Y * scale);
+        var width = (int)Math.Round(bounds.Width * scale);
+        var height = (int)Math.Round(bounds.Height * scale);
+        if (width <= 0 || height <= 0)
+        {
+            return false;
+        }
+
+        region = new RectInt32(_X: x, _Y: y, _Width: width, _Height: height);
+        return true;
+    }
+
+    private static void RestorePassthroughRegions(
+        InputNonClientPointerSource? pointerSource,
+        RectInt32[]? previousRegions)
+    {
+        if (pointerSource is null)
+        {
+            return;
+        }
+
+        if (previousRegions is { Length: > 0 })
+        {
+            pointerSource.SetRegionRects(NonClientRegionKind.Passthrough, previousRegions);
+        }
+        else
+        {
+            pointerSource.ClearRegionRects(NonClientRegionKind.Passthrough);
+        }
+    }
 
     private sealed record NativeTitleBarState(
         bool ExtendsContentIntoTitleBar,
