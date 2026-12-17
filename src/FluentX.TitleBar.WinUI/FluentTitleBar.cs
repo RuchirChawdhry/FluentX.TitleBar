@@ -30,6 +30,11 @@ public partial class FluentTitleBar : Control
     private FrameworkElement? _settingsContainer;
     private ContentPresenter? _settingsContentPresenter;
     private Button? _settingsButton;
+    private FrameworkElement? _layoutRoot;
+    private FrameworkElement? _leftContent;
+    private FrameworkElement? _rightContent;
+    private FrameworkElement? _centerContentPresenter;
+    private Microsoft.UI.Xaml.Media.TranslateTransform? _centerOffsetTransform;
 
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
         nameof(Title), typeof(string), typeof(FluentTitleBar), new PropertyMetadata(string.Empty));
@@ -89,13 +94,13 @@ public partial class FluentTitleBar : Control
         nameof(SettingsCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null, OnSettingsSlotChanged));
 
     public static readonly DependencyProperty CenterWidthRatioProperty = DependencyProperty.Register(
-        nameof(CenterWidthRatio), typeof(double), typeof(FluentTitleBar), new PropertyMetadata(0.4d));
+        nameof(CenterWidthRatio), typeof(double), typeof(FluentTitleBar), new PropertyMetadata(0.4d, OnCenterWidthSettingsChanged));
 
     public static readonly DependencyProperty CenterMinWidthProperty = DependencyProperty.Register(
-        nameof(CenterMinWidth), typeof(double), typeof(FluentTitleBar), new PropertyMetadata(240d));
+        nameof(CenterMinWidth), typeof(double), typeof(FluentTitleBar), new PropertyMetadata(240d, OnCenterWidthSettingsChanged));
 
     public static readonly DependencyProperty CenterMaxWidthProperty = DependencyProperty.Register(
-        nameof(CenterMaxWidth), typeof(double), typeof(FluentTitleBar), new PropertyMetadata(600d));
+        nameof(CenterMaxWidth), typeof(double), typeof(FluentTitleBar), new PropertyMetadata(600d, OnCenterWidthSettingsChanged));
 
     public static readonly DependencyProperty ActiveCaptionBackgroundColorProperty = DependencyProperty.Register(
         nameof(ActiveCaptionBackgroundColor), typeof(Color), typeof(FluentTitleBar), new PropertyMetadata(default(Color)));
@@ -110,7 +115,10 @@ public partial class FluentTitleBar : Control
         nameof(InactiveCaptionForegroundColor), typeof(Color), typeof(FluentTitleBar), new PropertyMetadata(default(Color)));
 
     /// <summary>Initializes a new title bar.</summary>
-    public FluentTitleBar() => DefaultStyleKey = typeof(FluentTitleBar);
+    public FluentTitleBar()
+    {
+        DefaultStyleKey = typeof(FluentTitleBar);
+    }
 
     /// <summary>Gets or sets the title text.</summary>
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
@@ -204,6 +212,14 @@ public partial class FluentTitleBar : Control
         if (sender is FluentTitleBar titleBar)
         {
             titleBar.UpdateSettingsPresentation();
+        }
+    }
+
+    private static void OnCenterWidthSettingsChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (sender is FluentTitleBar titleBar)
+        {
+            titleBar.UpdateCenterWidth();
         }
     }
 
@@ -418,6 +434,11 @@ public partial class FluentTitleBar : Control
         _settingsContainer = GetTemplateChild("PART_SettingsContainer") as FrameworkElement;
         _settingsContentPresenter = GetTemplateChild("PART_SettingsContent") as ContentPresenter;
         _settingsButton = GetTemplateChild("PART_SettingsButton") as Button;
+        _layoutRoot = GetTemplateChild("PART_Root") as FrameworkElement;
+        _leftContent = GetTemplateChild("PART_LeftContent") as FrameworkElement;
+        _rightContent = GetTemplateChild("PART_RightContent") as FrameworkElement;
+        _centerContentPresenter = GetTemplateChild("PART_CenterContent") as FrameworkElement;
+        _centerOffsetTransform = _centerContentPresenter?.RenderTransform as Microsoft.UI.Xaml.Media.TranslateTransform;
         if (_sidebarToggleButton is { } sidebarToggle)
         {
             sidebarToggle.Click += OnSidebarToggleClick;
@@ -426,6 +447,7 @@ public partial class FluentTitleBar : Control
         UpdateSidebarTogglePresentation();
         UpdateQuickActionsPresentation();
         UpdateSettingsPresentation();
+        UpdateCenterWidth();
 
         FrameworkElement?[] interactiveParts =
         [
@@ -513,7 +535,44 @@ public partial class FluentTitleBar : Control
             SynchronizeXamlRoot(window);
         }
 
+        UpdateCenterWidth();
         UpdateInteractiveRegions();
+    }
+
+    private void UpdateCenterWidth()
+    {
+        if (_layoutRoot is not { } root || !double.IsFinite(root.ActualWidth) || root.ActualWidth <= 0 ||
+            _centerContentPresenter is not { } center)
+        {
+            return;
+        }
+
+        var minWidth = double.IsFinite(CenterMinWidth) ? Math.Max(0, CenterMinWidth) : 240d;
+        var maxWidth = double.IsFinite(CenterMaxWidth) ? Math.Max(minWidth, CenterMaxWidth) : Math.Max(minWidth, 600d);
+        var ratio = double.IsFinite(CenterWidthRatio) ? Math.Clamp(CenterWidthRatio, 0d, 1d) : 0.4d;
+        var preferredWidth = Math.Clamp(root.ActualWidth * ratio, minWidth, maxWidth);
+        var widestNeighbor = Math.Max(_leftContent?.DesiredSize.Width ?? 0d, _rightContent?.DesiredSize.Width ?? 0d);
+        var leftPadding = root is Border leftBorder && double.IsFinite(leftBorder.Padding.Left)
+            ? Math.Max(0d, leftBorder.Padding.Left)
+            : 0d;
+        var rightPadding = root is Border rightBorder && double.IsFinite(rightBorder.Padding.Right)
+            ? Math.Max(0d, rightBorder.Padding.Right)
+            : 0d;
+        var horizontalPadding = leftPadding + rightPadding;
+        var availableWidth = Math.Max(0d, root.ActualWidth - horizontalPadding - 2d * widestNeighbor);
+        var centerWidth = Math.Min(preferredWidth, availableWidth);
+
+        if (root is Border && _centerOffsetTransform is { } offsetTransform)
+        {
+            offsetTransform.X = (rightPadding - leftPadding) / 2d;
+        }
+
+        if (!double.IsFinite(centerWidth) || Math.Abs(center.Width - centerWidth) < 0.1d)
+        {
+            return;
+        }
+
+        center.Width = centerWidth;
     }
 
     private void SynchronizeXamlRoot(Window window)

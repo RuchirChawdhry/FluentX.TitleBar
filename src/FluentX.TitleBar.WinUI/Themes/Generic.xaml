@@ -132,12 +132,14 @@
             <ContentPresenter
                 x:Name="PART_CenterContent"
                 Grid.Column="1"
-                MinWidth="{TemplateBinding CenterMinWidth}"
-                MaxWidth="{TemplateBinding CenterMaxWidth}"
                 Content="{TemplateBinding CenterContent}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Visibility="{Binding CenterContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+                Visibility="{Binding CenterContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}">
+              <ContentPresenter.RenderTransform>
+                <TranslateTransform />
+              </ContentPresenter.RenderTransform>
+            </ContentPresenter>
 
             <StackPanel
                 x:Name="PART_RightContent"

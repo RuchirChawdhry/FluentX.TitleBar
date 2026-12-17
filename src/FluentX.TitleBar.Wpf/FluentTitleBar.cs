@@ -35,6 +35,10 @@ public class FluentTitleBar : Control
     private FrameworkElement? _settingsContainer;
     private ContentPresenter? _settingsContentPresenter;
     private Button? _settingsButton;
+    private FrameworkElement? _layoutRoot;
+    private FrameworkElement? _leftContent;
+    private FrameworkElement? _rightContent;
+    private FrameworkElement? _centerContentPresenter;
 
     static FluentTitleBar() => DefaultStyleKeyProperty.OverrideMetadata(
         typeof(FluentTitleBar), new FrameworkPropertyMetadata(typeof(FluentTitleBar)));
@@ -105,13 +109,21 @@ public class FluentTitleBar : Control
         nameof(SettingsCommand), typeof(ICommand), typeof(FluentTitleBar), new FrameworkPropertyMetadata(null, OnSettingsSlotChanged));
 
     public static readonly DependencyProperty CenterWidthRatioProperty = DependencyProperty.Register(
-        nameof(CenterWidthRatio), typeof(double), typeof(FluentTitleBar), new FrameworkPropertyMetadata(0.4d));
+        nameof(CenterWidthRatio), typeof(double), typeof(FluentTitleBar), new FrameworkPropertyMetadata(0.4d, OnCenterWidthSettingsChanged));
 
     public static readonly DependencyProperty CenterMinWidthProperty = DependencyProperty.Register(
-        nameof(CenterMinWidth), typeof(double), typeof(FluentTitleBar), new FrameworkPropertyMetadata(240d));
+        nameof(CenterMinWidth), typeof(double), typeof(FluentTitleBar), new FrameworkPropertyMetadata(240d, OnCenterWidthSettingsChanged));
 
     public static readonly DependencyProperty CenterMaxWidthProperty = DependencyProperty.Register(
-        nameof(CenterMaxWidth), typeof(double), typeof(FluentTitleBar), new FrameworkPropertyMetadata(600d));
+        nameof(CenterMaxWidth), typeof(double), typeof(FluentTitleBar), new FrameworkPropertyMetadata(600d, OnCenterWidthSettingsChanged));
+
+    private static void OnCenterWidthSettingsChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (sender is FluentTitleBar titleBar)
+        {
+            titleBar.UpdateCenterWidth();
+        }
+    }
 
     /// <summary>Gets whether this title bar is attached to a window.</summary>
     public bool IsAttached => (bool)GetValue(IsAttachedProperty);
@@ -270,6 +282,7 @@ public class FluentTitleBar : Control
             window.SetCurrentValue(WindowChrome.WindowChromeProperty, appliedWindowChrome);
             window.Closed += OnAttachedWindowClosed;
             window.SourceInitialized += OnWindowSourceInitialized;
+            LayoutUpdated += OnLayoutUpdated;
             ResizeModeDescriptor?.AddValueChanged(window, OnResizeModeChanged);
 
             _attachedWindow = window;
@@ -284,6 +297,7 @@ public class FluentTitleBar : Control
         {
             window.Closed -= OnAttachedWindowClosed;
             window.SourceInitialized -= OnWindowSourceInitialized;
+            LayoutUpdated -= OnLayoutUpdated;
             ResizeModeDescriptor?.RemoveValueChanged(window, OnResizeModeChanged);
             DetachWindowSource();
             _attachedWindow = null;
@@ -312,6 +326,7 @@ public class FluentTitleBar : Control
 
         window.Closed -= OnAttachedWindowClosed;
         window.SourceInitialized -= OnWindowSourceInitialized;
+        LayoutUpdated -= OnLayoutUpdated;
         ResizeModeDescriptor?.RemoveValueChanged(window, OnResizeModeChanged);
         DetachWindowSource();
         window.SetCurrentValue(WindowChrome.WindowChromeProperty, _previousWindowChrome);
@@ -341,6 +356,10 @@ public class FluentTitleBar : Control
         _settingsContainer = GetTemplateChild("PART_SettingsContainer") as FrameworkElement;
         _settingsContentPresenter = GetTemplateChild("PART_SettingsContent") as ContentPresenter;
         _settingsButton = GetTemplateChild("PART_SettingsButton") as Button;
+        _layoutRoot = GetTemplateChild("PART_Root") as FrameworkElement;
+        _leftContent = GetTemplateChild("PART_LeftContent") as FrameworkElement;
+        _rightContent = GetTemplateChild("PART_RightContent") as FrameworkElement;
+        _centerContentPresenter = GetTemplateChild("PART_CenterContent") as FrameworkElement;
         if (_sidebarToggleButton is { } sidebarToggle)
         {
             sidebarToggle.Click += OnSidebarToggleClick;
@@ -349,6 +368,7 @@ public class FluentTitleBar : Control
         UpdateSidebarTogglePresentation();
         UpdateQuickActionsPresentation();
         UpdateSettingsPresentation();
+        UpdateCenterWidth();
 
         HookContentPart("PART_AppMenuButton");
         HookContentPart("PART_AppContent");
@@ -529,6 +549,32 @@ public class FluentTitleBar : Control
         {
             button.Visibility = showButton ? Visibility.Visible : Visibility.Collapsed;
         }
+    }
+
+    private void OnLayoutUpdated(object? sender, EventArgs args) => UpdateCenterWidth();
+
+    private void UpdateCenterWidth()
+    {
+        if (_layoutRoot is not { } root || !double.IsFinite(root.ActualWidth) || root.ActualWidth <= 0 ||
+            _centerContentPresenter is not { } center)
+        {
+            return;
+        }
+
+        var minWidth = double.IsFinite(CenterMinWidth) ? Math.Max(0d, CenterMinWidth) : 240d;
+        var maxWidth = double.IsFinite(CenterMaxWidth) ? Math.Max(minWidth, CenterMaxWidth) : Math.Max(minWidth, 600d);
+        var ratio = double.IsFinite(CenterWidthRatio) ? Math.Clamp(CenterWidthRatio, 0d, 1d) : 0.4d;
+        var preferredWidth = Math.Clamp(root.ActualWidth * ratio, minWidth, maxWidth);
+        var widestNeighbor = Math.Max(_leftContent?.DesiredSize.Width ?? 0d, _rightContent?.DesiredSize.Width ?? 0d);
+        var availableWidth = Math.Max(0d, root.ActualWidth - 2d * widestNeighbor);
+        var centerWidth = Math.Min(preferredWidth, availableWidth);
+
+        if (!double.IsFinite(centerWidth) || Math.Abs(center.Width - centerWidth) < 0.1d)
+        {
+            return;
+        }
+
+        center.Width = centerWidth;
     }
 
     private void HookContentPart(string partName)
