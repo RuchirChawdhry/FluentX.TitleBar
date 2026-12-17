@@ -54,6 +54,8 @@
                   Click="OnInlineTabCloseClick"
                   Content="×"
                   Tag="{Binding}"
+                  AutomationProperties.Name="Close tab"
+                  AutomationProperties.HelpText="Closes this tab"
                   ToolTipService.ToolTip="Close tab" />
               </StackPanel>
             </DataTemplate>
@@ -64,19 +66,30 @@
         <AutoSuggestBox
           x:Name="CommandBox"
           Width="260"
+          AutomationProperties.Name="Search commands and content"
+          AutomationProperties.AcceleratorKey="Ctrl+K"
           PlaceholderText="Search commands or content  (Ctrl+K)"
+          ToolTipService.ToolTip="Search commands and content (Ctrl+K)"
           QueryIcon="Find"
           TextChanged="OnCommandTextChanged"
           GotFocus="OnCommandBoxGotFocus" />
       </fx:FluentTitleBar.CenterContent>
       <fx:FluentTitleBar.CompactCenterContent>
-        <Button x:Name="CompactSearchButton" Content="Search  (Ctrl+K)">
+        <Button
+          x:Name="CompactSearchButton"
+          Content="Search  (Ctrl+K)"
+          AutomationProperties.Name="Open command search"
+          AutomationProperties.AcceleratorKey="Ctrl+K"
+          ToolTipService.ToolTip="Open command search (Ctrl+K)">
           <Button.Flyout>
             <Flyout x:Name="CompactSearchFlyout" Opened="OnCompactSearchFlyoutOpened">
               <AutoSuggestBox
                 x:Name="CompactCommandBox"
                 Width="360"
+                AutomationProperties.Name="Search commands and content"
+                AutomationProperties.AcceleratorKey="Ctrl+K"
                 PlaceholderText="Search commands or content  (Ctrl+K)"
+                ToolTipService.ToolTip="Search commands and content (Ctrl+K)"
                 QueryIcon="Find"
                 TextChanged="OnCommandTextChanged" />
             </Flyout>

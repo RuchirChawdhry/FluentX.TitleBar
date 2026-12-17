@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Windowing;
+using Microsoft.UI.System;
 using Windows.UI;
 using Windows.Foundation;
 using Windows.Graphics;
@@ -20,6 +21,7 @@ public partial class FluentTitleBar : Control
     private Window? _attachedWindow;
     private XamlRoot? _attachedXamlRoot;
     private AppWindowTitleBar? _nativeTitleBar;
+    private ThemeSettings? _themeSettings;
     private InputNonClientPointerSource? _nonClientPointerSource;
     private NativeTitleBarState? _previousTitleBarState;
     private RectInt32[]? _previousPassthroughRegions;
@@ -345,6 +347,8 @@ public partial class FluentTitleBar : Control
             _previousPassthroughRegions = previousPassthroughRegions;
             _currentPassthroughRegions = null;
             _attachedWindow = window;
+            _themeSettings = ThemeSettings.CreateForWindowId(window.AppWindow.Id);
+            _themeSettings.Changed += OnThemeSettingsChanged;
             window.Activated += OnWindowActivated;
             window.Closed += OnWindowClosed;
             AttachKeyboardAccelerators(window);
@@ -356,6 +360,11 @@ public partial class FluentTitleBar : Control
         }
         catch
         {
+            if (_themeSettings is { } themeSettings)
+            {
+                themeSettings.Changed -= OnThemeSettingsChanged;
+            }
+
             window.Activated -= OnWindowActivated;
             window.Closed -= OnWindowClosed;
             DetachKeyboardAccelerators();
@@ -412,6 +421,10 @@ public partial class FluentTitleBar : Control
 
         window.Activated -= OnWindowActivated;
         window.Closed -= OnWindowClosed;
+        if (_themeSettings is { } themeSettings)
+        {
+            themeSettings.Changed -= OnThemeSettingsChanged;
+        }
         DetachKeyboardAccelerators();
         LayoutUpdated -= OnLayoutUpdated;
         if (_attachedXamlRoot is { } root)
@@ -449,6 +462,7 @@ public partial class FluentTitleBar : Control
         _attachedWindow = null;
         _attachedXamlRoot = null;
         _nativeTitleBar = null;
+        _themeSettings = null;
         _nonClientPointerSource = null;
         _previousTitleBarState = null;
         _previousPassthroughRegions = null;
@@ -997,12 +1011,42 @@ public partial class FluentTitleBar : Control
 
     private void OnWindowActivated(object sender, WindowActivatedEventArgs args) => ApplyCaptionColors();
 
+    private void OnThemeSettingsChanged(ThemeSettings sender, object args)
+    {
+        if (_attachedWindow?.DispatcherQueue is not { } dispatcherQueue)
+        {
+            return;
+        }
+
+        if (dispatcherQueue.HasThreadAccess)
+        {
+            ApplyCaptionColors();
+        }
+        else
+        {
+            dispatcherQueue.TryEnqueue(ApplyCaptionColors);
+        }
+    }
+
     private void OnWindowClosed(object sender, WindowEventArgs args) => Detach();
 
     private void ApplyCaptionColors()
     {
         if (_nativeTitleBar is not { } nativeTitleBar)
         {
+            return;
+        }
+
+        if (_themeSettings?.HighContrast is true)
+        {
+            nativeTitleBar.BackgroundColor = null;
+            nativeTitleBar.ForegroundColor = null;
+            nativeTitleBar.InactiveBackgroundColor = null;
+            nativeTitleBar.InactiveForegroundColor = null;
+            nativeTitleBar.ButtonBackgroundColor = null;
+            nativeTitleBar.ButtonInactiveBackgroundColor = null;
+            nativeTitleBar.ButtonForegroundColor = null;
+            nativeTitleBar.ButtonInactiveForegroundColor = null;
             return;
         }
 

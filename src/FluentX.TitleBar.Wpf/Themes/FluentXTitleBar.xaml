@@ -17,6 +17,7 @@
   <Color x:Key="FluentXTitleBar.CaptionButtonHoverColor">#24FFFFFF</Color>
   <Color x:Key="FluentXTitleBar.CaptionButtonPressedColor">#48FFFFFF</Color>
   <Color x:Key="FluentXTitleBar.CloseButtonHoverColor">#C42B1C</Color>
+  <Color x:Key="FluentXTitleBar.CloseButtonPressedColor">#A82216</Color>
   <SolidColorBrush x:Key="FluentXTitleBar.ActiveBackgroundBrush" Color="{StaticResource FluentXTitleBar.ActiveBackgroundColor}" />
   <SolidColorBrush x:Key="FluentXTitleBar.ActiveForegroundBrush" Color="{StaticResource FluentXTitleBar.ActiveForegroundColor}" />
   <SolidColorBrush x:Key="FluentXTitleBar.InactiveBackgroundBrush" Color="{StaticResource FluentXTitleBar.InactiveBackgroundColor}" />
@@ -24,4 +25,5 @@
   <SolidColorBrush x:Key="FluentXTitleBar.CaptionButtonHoverBrush" Color="{StaticResource FluentXTitleBar.CaptionButtonHoverColor}" />
   <SolidColorBrush x:Key="FluentXTitleBar.CaptionButtonPressedBrush" Color="{StaticResource FluentXTitleBar.CaptionButtonPressedColor}" />
   <SolidColorBrush x:Key="FluentXTitleBar.CloseButtonHoverBrush" Color="{StaticResource FluentXTitleBar.CloseButtonHoverColor}" />
+  <SolidColorBrush x:Key="FluentXTitleBar.CloseButtonPressedBrush" Color="{StaticResource FluentXTitleBar.CloseButtonPressedColor}" />
 </ResourceDictionary>

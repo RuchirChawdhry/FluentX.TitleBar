@@ -23,6 +23,8 @@
           Click="OnInlineTabCloseClick"
           Content="×"
           Tag="{Binding}"
+          AutomationProperties.Name="Close tab"
+          AutomationProperties.HelpText="Closes this tab"
           ToolTip="Close tab" />
       </StackPanel>
     </DataTemplate>
@@ -76,10 +78,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                       <Trigger Property="IsSelected" Value="True">
-                        <Setter TargetName="TabSurface" Property="Background" Value="#DCEAF7" />
+                        <Setter TargetName="TabSurface" Property="Background" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
+                        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
                       </Trigger>
                       <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                        <Setter TargetName="TabSurface" Property="BorderBrush" Value="#1769AA" />
+                        <Setter TargetName="TabSurface" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
                         <Setter TargetName="TabSurface" Property="BorderThickness" Value="1" />
                       </Trigger>
                     </ControlTemplate.Triggers>
@@ -96,6 +99,9 @@
             x:Name="CommandBox"
             Padding="10,4"
             VerticalContentAlignment="Center"
+            AutomationProperties.Name="Search commands and content"
+            AutomationProperties.AcceleratorKey="Ctrl+K"
+            ToolTip="Search commands and content (Ctrl+K)"
             TextChanged="OnCommandBoxTextChanged"
             GotKeyboardFocus="OnCommandBoxGotKeyboardFocus"
             LostKeyboardFocus="OnCommandBoxLostKeyboardFocus" />
@@ -134,6 +140,9 @@
             x:Name="CompactSearchButton"
             Padding="12,4"
             Content="Search  (Ctrl+K)"
+            AutomationProperties.Name="Open command search"
+            AutomationProperties.AcceleratorKey="Ctrl+K"
+            ToolTip="Open command search (Ctrl+K)"
             Click="OnCompactSearchButtonClick" />
           <Popup
             x:Name="CompactSearchPopup"
@@ -154,6 +163,9 @@
                     x:Name="CompactCommandBox"
                     Padding="10,4"
                     VerticalContentAlignment="Center"
+                    AutomationProperties.Name="Search commands and content"
+                    AutomationProperties.AcceleratorKey="Ctrl+K"
+                    ToolTip="Search commands and content (Ctrl+K)"
                     TextChanged="OnCompactCommandBoxTextChanged" />
                   <TextBlock
                     x:Name="CompactCommandPlaceholder"

@@ -21,7 +21,8 @@
           <Grid
               x:Name="PART_Root"
               Height="{TemplateBinding Height}"
-              Background="{TemplateBinding Background}">
+              Background="{TemplateBinding Background}"
+              KeyboardNavigation.TabNavigation="Continue">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
@@ -358,9 +359,17 @@
       </Setter.Value>
     </Setter>
     <Style.Triggers>
-      <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="False">
+      <MultiDataTrigger>
+        <MultiDataTrigger.Conditions>
+          <Condition Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="False" />
+          <Condition Binding="{Binding IsHighContrastEnabled, RelativeSource={RelativeSource Self}}" Value="False" />
+        </MultiDataTrigger.Conditions>
         <Setter Property="Background" Value="{StaticResource FluentXTitleBar.InactiveBackgroundBrush}" />
         <Setter Property="Foreground" Value="{StaticResource FluentXTitleBar.InactiveForegroundBrush}" />
+      </MultiDataTrigger>
+      <DataTrigger Binding="{Binding IsHighContrastEnabled, RelativeSource={RelativeSource Self}}" Value="True">
+        <Setter Property="Background" Value="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" />
+        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
       </DataTrigger>
     </Style.Triggers>
   </Style>
@@ -400,7 +409,7 @@
                     <ColorAnimation
                         Storyboard.TargetName="ButtonSurface"
                         Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                        To="{StaticResource FluentXTitleBar.CaptionButtonHoverColor}"
+                        To="{DynamicResource FluentXTitleBar.CaptionButtonHoverColor}"
                         Duration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
                   </Storyboard>
                 </VisualState>
@@ -409,7 +418,7 @@
                     <ColorAnimation
                         Storyboard.TargetName="ButtonSurface"
                         Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                        To="{StaticResource FluentXTitleBar.CaptionButtonPressedColor}"
+                        To="{DynamicResource FluentXTitleBar.CaptionButtonPressedColor}"
                         Duration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
                   </Storyboard>
                 </VisualState>
@@ -435,9 +444,23 @@
       </Setter.Value>
     </Setter>
     <Style.Triggers>
-      <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="False">
+      <MultiDataTrigger>
+        <MultiDataTrigger.Conditions>
+          <Condition Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="False" />
+          <Condition Binding="{Binding IsHighContrastEnabled, RelativeSource={RelativeSource AncestorType={x:Type local:FluentTitleBar}}}" Value="False" />
+        </MultiDataTrigger.Conditions>
         <Setter Property="Foreground" Value="{StaticResource FluentXTitleBar.InactiveForegroundBrush}" />
+      </MultiDataTrigger>
+      <DataTrigger Binding="{Binding IsHighContrastEnabled, RelativeSource={RelativeSource AncestorType={x:Type local:FluentTitleBar}}}" Value="True">
+        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}" />
       </DataTrigger>
+      <MultiDataTrigger>
+        <MultiDataTrigger.Conditions>
+          <Condition Binding="{Binding IsHighContrastEnabled, RelativeSource={RelativeSource AncestorType={x:Type local:FluentTitleBar}}}" Value="True" />
+          <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+        </MultiDataTrigger.Conditions>
+        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}" />
+      </MultiDataTrigger>
     </Style.Triggers>
   </Style>
 
@@ -459,7 +482,7 @@
                     <ColorAnimation
                         Storyboard.TargetName="ButtonSurface"
                         Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                        To="{StaticResource FluentXTitleBar.CloseButtonHoverColor}"
+                        To="{DynamicResource FluentXTitleBar.CloseButtonHoverColor}"
                         Duration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
                   </Storyboard>
                 </VisualState>
@@ -468,7 +491,7 @@
                     <ColorAnimation
                         Storyboard.TargetName="ButtonSurface"
                         Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
-                        To="#A82216"
+                        To="{DynamicResource FluentXTitleBar.CloseButtonPressedColor}"
                         Duration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
                   </Storyboard>
                 </VisualState>

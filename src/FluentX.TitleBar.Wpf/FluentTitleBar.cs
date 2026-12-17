@@ -70,6 +70,7 @@ public class FluentTitleBar : Control
     {
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
         UpdateStateTransitionDuration();
+        UpdateHighContrastResources();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs args) =>
@@ -81,16 +82,48 @@ public class FluentTitleBar : Control
         {
             UpdateStateTransitionDuration();
         }
+
+        if (args.PropertyName is nameof(SystemParameters.HighContrast))
+        {
+            SetValue(IsHighContrastEnabledPropertyKey, SystemParameters.HighContrast);
+            UpdateHighContrastResources();
+        }
     }
 
     private void UpdateStateTransitionDuration() =>
         Resources[StateTransitionDurationResourceKey] = new Duration(
             SystemParameters.ClientAreaAnimation ? StateTransitionDuration : TimeSpan.Zero);
 
+    private void UpdateHighContrastResources()
+    {
+        if (SystemParameters.HighContrast)
+        {
+            Resources["FluentXTitleBar.CaptionButtonHoverColor"] = SystemColors.HighlightColor;
+            Resources["FluentXTitleBar.CaptionButtonPressedColor"] = SystemColors.HighlightColor;
+            Resources["FluentXTitleBar.CloseButtonHoverColor"] = SystemColors.HighlightColor;
+            Resources["FluentXTitleBar.CloseButtonPressedColor"] = SystemColors.HighlightColor;
+        }
+        else
+        {
+            Resources.Remove("FluentXTitleBar.CaptionButtonHoverColor");
+            Resources.Remove("FluentXTitleBar.CaptionButtonPressedColor");
+            Resources.Remove("FluentXTitleBar.CloseButtonHoverColor");
+            Resources.Remove("FluentXTitleBar.CloseButtonPressedColor");
+        }
+    }
+
+    private static readonly DependencyPropertyKey IsHighContrastEnabledPropertyKey = DependencyProperty.RegisterReadOnly(
+        nameof(IsHighContrastEnabled), typeof(bool), typeof(FluentTitleBar), new FrameworkPropertyMetadata(SystemParameters.HighContrast));
+
+    public static readonly DependencyProperty IsHighContrastEnabledProperty = IsHighContrastEnabledPropertyKey.DependencyProperty;
+
     private static readonly DependencyPropertyKey IsAttachedPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(IsAttached), typeof(bool), typeof(FluentTitleBar), new FrameworkPropertyMetadata(false));
 
     public static readonly DependencyProperty IsAttachedProperty = IsAttachedPropertyKey.DependencyProperty;
+
+    /// <summary>Gets whether the system high contrast theme is enabled.</summary>
+    public bool IsHighContrastEnabled => (bool)GetValue(IsHighContrastEnabledProperty);
 
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
         nameof(Title), typeof(string), typeof(FluentTitleBar), new FrameworkPropertyMetadata(string.Empty));
