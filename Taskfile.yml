@@ -1,0 +1,66 @@
+version: '3'
+
+vars:
+  SOLUTION: FluentX.TitleBar.slnx
+  CONFIG: '{{.CONFIG | default "Release"}}'
+  PACKAGE_VERSION: '{{.PACKAGE_VERSION | default "0.0.0-local"}}'
+
+tasks:
+  default:
+    cmds:
+      - task --list
+
+  build:
+    desc: Build both libraries and galleries (CONFIG=Debug or Release).
+    platforms: &windows [windows]
+    requires: &config
+      vars:
+        - name: CONFIG
+          enum: [Debug, Release]
+    cmds:
+      - dotnet build "{{.SOLUTION}}" -c "{{.CONFIG}}"
+
+  test:
+    desc: Run both test projects and save TRX reports.
+    platforms: *windows
+    requires: *config
+    cmds:
+      - dotnet test tests/FluentX.TitleBar.WinUI.Tests/FluentX.TitleBar.WinUI.Tests.csproj -c "{{.CONFIG}}" --logger "trx;LogFilePrefix=WinUI" --results-directory artifacts/test-results
+      - dotnet test tests/FluentX.TitleBar.Wpf.Tests/FluentX.TitleBar.Wpf.Tests.csproj -c "{{.CONFIG}}" --logger "trx;LogFilePrefix=Wpf" --results-directory artifacts/test-results
+
+  pack:
+    desc: Pack both libraries locally (optional PACKAGE_VERSION=1.0.0).
+    platforms: *windows
+    requires: *config
+    env:
+      FLUENTX_PACKAGE_VERSION: '{{.PACKAGE_VERSION}}'
+    cmds:
+      - dotnet pack src/FluentX.TitleBar.WinUI/FluentX.TitleBar.WinUI.csproj -c "{{.CONFIG}}" -o artifacts/packages "-p:PackageVersion=$FLUENTX_PACKAGE_VERSION"
+      - dotnet pack src/FluentX.TitleBar.Wpf/FluentX.TitleBar.Wpf.csproj -c "{{.CONFIG}}" -o artifacts/packages "-p:PackageVersion=$FLUENTX_PACKAGE_VERSION"
+
+  check:
+    desc: Build, test, and create preview packages with checksums in Release mode.
+    platforms: *windows
+    cmds:
+      - pwsh -NoProfile -File ./scripts/Test-Packages.ps1
+
+  run:winui:
+    desc: Launch the WinUI 3 gallery.
+    platforms: *windows
+    requires: *config
+    cmds:
+      - dotnet run --project samples/FluentX.TitleBar.WinUI.Gallery/FluentX.TitleBar.WinUI.Gallery.csproj -c "{{.CONFIG}}"
+
+  run:wpf:
+    desc: Launch the WPF gallery.
+    platforms: *windows
+    requires: *config
+    cmds:
+      - dotnet run --project samples/FluentX.TitleBar.Wpf.Gallery/FluentX.TitleBar.Wpf.Gallery.csproj -c "{{.CONFIG}}"
+
+  clean:
+    desc: Clean .NET build outputs for the selected configuration.
+    platforms: *windows
+    requires: *config
+    cmds:
+      - dotnet clean "{{.SOLUTION}}" -c "{{.CONFIG}}"

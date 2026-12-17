@@ -32,6 +32,8 @@ The example supplies the layout. Wire the search box and command to your app, or
 
 **Window behavior stays with your app.** The control lays out content; it doesn't configure native caption buttons, drag regions, or window chrome. You can try it at the top of a normal window before opting into custom chrome.
 
+Working on the libraries? Use the [Taskfile](Taskfile.yml) on Windows: run `task` to list commands or `task check` to build, test, and pack locally.
+
 ## License
 
 [MIT](LICENSE)
