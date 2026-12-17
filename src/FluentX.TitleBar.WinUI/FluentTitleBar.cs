@@ -15,6 +15,7 @@ namespace FluentX.TitleBar.WinUI;
 public partial class FluentTitleBar : Control
 {
     private Window? _attachedWindow;
+    private XamlRoot? _attachedXamlRoot;
     private AppWindowTitleBar? _nativeTitleBar;
     private InputNonClientPointerSource? _nonClientPointerSource;
     private NativeTitleBarState? _previousTitleBarState;
@@ -199,41 +200,54 @@ public partial class FluentTitleBar : Control
             nativeTitleBar.ExtendsContentIntoTitleBar = true;
             nativeTitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
 
-            // AppWindow coordinates are physical pixels; XAML control sizes are device-independent pixels.
-            var scale = GetRasterizationScale(window);
-            Height = nativeTitleBar.Height / scale;
-            nativeTitleBar.BackgroundColor = ActiveCaptionBackgroundColor;
-            nativeTitleBar.ForegroundColor = ActiveCaptionForegroundColor;
-            nativeTitleBar.InactiveBackgroundColor = InactiveCaptionBackgroundColor;
-            nativeTitleBar.InactiveForegroundColor = InactiveCaptionForegroundColor;
-            nativeTitleBar.ButtonBackgroundColor = Color.FromArgb(0, 0, 0, 0);
-            nativeTitleBar.ButtonInactiveBackgroundColor = Color.FromArgb(0, 0, 0, 0);
-            nativeTitleBar.ButtonForegroundColor = ActiveCaptionForegroundColor;
-            nativeTitleBar.ButtonInactiveForegroundColor = InactiveCaptionForegroundColor;
-
             _nativeTitleBar = nativeTitleBar;
             _nonClientPointerSource = nonClientPointerSource;
             _previousTitleBarState = previousState;
             _previousPassthroughRegions = previousPassthroughRegions;
             _currentPassthroughRegions = null;
             _attachedWindow = window;
+            window.Activated += OnWindowActivated;
+            window.Closed += OnWindowClosed;
             LayoutUpdated += OnLayoutUpdated;
+            SynchronizeXamlRoot(window);
+            ApplyCaptionColors();
             UpdateNativeInsets(window, nativeTitleBar);
             UpdateInteractiveRegions();
         }
         catch
         {
+            window.Activated -= OnWindowActivated;
+            window.Closed -= OnWindowClosed;
             LayoutUpdated -= OnLayoutUpdated;
-            RestorePassthroughRegions(nonClientPointerSource, previousPassthroughRegions);
-            _attachedWindow = null;
-            _nativeTitleBar = null;
-            _nonClientPointerSource = null;
-            _previousTitleBarState = null;
-            _previousPassthroughRegions = null;
-            _currentPassthroughRegions = null;
-            previousState.Restore(nativeTitleBar);
-            Height = previousState.Height;
-            Padding = previousState.Padding;
+            if (_attachedXamlRoot is { } root)
+            {
+                root.Changed -= OnXamlRootChanged;
+            }
+
+            try
+            {
+                try
+                {
+                    RestorePassthroughRegions(nonClientPointerSource, previousPassthroughRegions);
+                }
+                finally
+                {
+                    previousState.Restore(nativeTitleBar);
+                }
+            }
+            finally
+            {
+                try
+                {
+                    Height = previousState.Height;
+                    Padding = previousState.Padding;
+                }
+                finally
+                {
+                    ClearAttachmentState();
+                }
+            }
+
             throw;
         }
     }
@@ -251,12 +265,47 @@ public partial class FluentTitleBar : Control
             throw new InvalidOperationException("The title bar must be detached on the window's UI thread.");
         }
 
+        var window = _attachedWindow;
+        var nativeTitleBar = _nativeTitleBar;
+        var previousTitleBarState = _previousTitleBarState;
+
+        window.Activated -= OnWindowActivated;
+        window.Closed -= OnWindowClosed;
         LayoutUpdated -= OnLayoutUpdated;
-        RestorePassthroughRegions(_nonClientPointerSource, _previousPassthroughRegions);
-        _previousTitleBarState.Restore(_nativeTitleBar);
-        Height = _previousTitleBarState.Height;
-        Padding = _previousTitleBarState.Padding;
+        if (_attachedXamlRoot is { } root)
+        {
+            root.Changed -= OnXamlRootChanged;
+        }
+
+        try
+        {
+            try
+            {
+                RestorePassthroughRegions(_nonClientPointerSource, _previousPassthroughRegions);
+            }
+            finally
+            {
+                previousTitleBarState.Restore(nativeTitleBar);
+            }
+        }
+        finally
+        {
+            try
+            {
+                Height = previousTitleBarState.Height;
+                Padding = previousTitleBarState.Padding;
+            }
+            finally
+            {
+                ClearAttachmentState();
+            }
+        }
+    }
+
+    private void ClearAttachmentState()
+    {
         _attachedWindow = null;
+        _attachedXamlRoot = null;
         _nativeTitleBar = null;
         _nonClientPointerSource = null;
         _previousTitleBarState = null;
@@ -270,6 +319,8 @@ public partial class FluentTitleBar : Control
         var insetLeft = nativeTitleBar.LeftInset / scale;
         var insetRight = nativeTitleBar.RightInset / scale;
 
+        // AppWindow coordinates are physical pixels; XAML control sizes are device-independent pixels.
+        Height = nativeTitleBar.Height / scale;
         Padding = new Thickness(
             _previousTitleBarState!.Padding.Left + insetLeft,
             _previousTitleBarState.Padding.Top,
@@ -277,8 +328,11 @@ public partial class FluentTitleBar : Control
             _previousTitleBarState.Padding.Bottom);
     }
 
-    private double GetRasterizationScale(Window window) =>
-        window.Content?.XamlRoot?.RasterizationScale ?? XamlRoot?.RasterizationScale ?? 1d;
+    private double GetRasterizationScale(Window window)
+    {
+        var scale = window.Content?.XamlRoot?.RasterizationScale ?? XamlRoot?.RasterizationScale ?? 1d;
+        return double.IsFinite(scale) && scale > 0 ? scale : 1d;
+    }
 
     protected override void OnApplyTemplate()
     {
@@ -301,15 +355,88 @@ public partial class FluentTitleBar : Control
         UpdateInteractiveRegions();
     }
 
-    private void OnLayoutUpdated(object? sender, object args) => UpdateInteractiveRegions();
+    private void OnLayoutUpdated(object? sender, object args)
+    {
+        if (_attachedWindow is { } window)
+        {
+            SynchronizeXamlRoot(window);
+        }
+
+        UpdateInteractiveRegions();
+    }
+
+    private void SynchronizeXamlRoot(Window window)
+    {
+        var currentRoot = window.Content?.XamlRoot;
+        if (ReferenceEquals(_attachedXamlRoot, currentRoot))
+        {
+            return;
+        }
+
+        if (_attachedXamlRoot is { } previousRoot)
+        {
+            previousRoot.Changed -= OnXamlRootChanged;
+        }
+
+        _attachedXamlRoot = currentRoot;
+        if (currentRoot is not null)
+        {
+            currentRoot.Changed += OnXamlRootChanged;
+            if (_attachedWindow is { } attachedWindow && _nativeTitleBar is { } nativeTitleBar)
+            {
+                UpdateNativeInsets(attachedWindow, nativeTitleBar);
+            }
+        }
+    }
+
+    private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args)
+    {
+        if (_attachedWindow is { } window && _nativeTitleBar is { } nativeTitleBar)
+        {
+            UpdateNativeInsets(window, nativeTitleBar);
+            UpdateInteractiveRegions();
+        }
+    }
+
+    private void OnWindowActivated(object sender, WindowActivatedEventArgs args) => ApplyCaptionColors();
+
+    private void OnWindowClosed(object sender, WindowEventArgs args) => Detach();
+
+    private void ApplyCaptionColors()
+    {
+        if (_nativeTitleBar is not { } nativeTitleBar)
+        {
+            return;
+        }
+
+        nativeTitleBar.BackgroundColor = ActiveCaptionBackgroundColor;
+        nativeTitleBar.ForegroundColor = ActiveCaptionForegroundColor;
+        nativeTitleBar.InactiveBackgroundColor = InactiveCaptionBackgroundColor;
+        nativeTitleBar.InactiveForegroundColor = InactiveCaptionForegroundColor;
+        nativeTitleBar.ButtonBackgroundColor = Color.FromArgb(0, 0, 0, 0);
+        nativeTitleBar.ButtonInactiveBackgroundColor = Color.FromArgb(0, 0, 0, 0);
+        nativeTitleBar.ButtonForegroundColor = ActiveCaptionForegroundColor;
+        nativeTitleBar.ButtonInactiveForegroundColor = InactiveCaptionForegroundColor;
+    }
 
     private void UpdateInteractiveRegions()
     {
         var window = _attachedWindow;
         var pointerSource = _nonClientPointerSource;
         var root = window?.Content?.XamlRoot;
-        if (window is null || pointerSource is null || root is null)
+        if (window is null || pointerSource is null)
         {
+            return;
+        }
+
+        if (root is null)
+        {
+            if (_currentPassthroughRegions is not { Length: 0 })
+            {
+                pointerSource.ClearRegionRects(NonClientRegionKind.Passthrough);
+                _currentPassthroughRegions = [];
+            }
+
             return;
         }
 

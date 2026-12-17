@@ -11,6 +11,9 @@ Use this checklist on a Windows 11 desktop with Snap Layouts enabled. Run both g
 - [ ] Right-click an unused title-bar area. The native system menu opens.
 - [ ] Resize from every edge and corner. The window can be moved and resized across monitors.
 - [ ] Maximize on each monitor. The window fills that monitor's work area without covering its taskbar.
+- [ ] Move the window between monitors with different scaling. The title-bar height, caption-button insets, and interactive regions stay aligned.
+- [ ] Open two windows that each have a `FluentTitleBar`, then close either one. The remaining window keeps its title bar and caption controls working.
+- [ ] Switch focus between windows. Active and inactive title-bar colors update for both windows.
 
 ## WPF resize modes
 
@@ -30,5 +33,8 @@ Set `ResizeMode` on the owning `Window`, relaunch, and confirm the matching beha
 - [ ] Press `Alt+Space` and right-click an unused title-bar area. Both open the native system menu.
 - [ ] Resize from every edge and corner when the owning presenter allows resizing.
 - [ ] Maximize on each monitor without covering its taskbar.
+- [ ] Move the window between monitors with different scaling. The title-bar height, caption-button insets, and interactive regions stay aligned.
+- [ ] Open two windows that each have a `FluentTitleBar`, then close either one. The remaining window keeps its title bar and caption controls working.
+- [ ] Switch focus between windows. Active and inactive native caption colors update for both windows.
 
 Record the Windows build, monitor scaling, application, resize mode or presenter, and any failed item with the release validation results. This checklist describes expected native behavior; unchecked items have not been verified on a desktop session.
