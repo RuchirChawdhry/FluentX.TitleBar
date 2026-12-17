@@ -1,8 +1,8 @@
+# FluentX.TitleBar
+
 <p align="center">
   <img src="assets/fluentx-titlebar-emblem.png" width="144" alt="FluentX.TitleBar emblem: a graphite window frame with an amber command bar" />
 </p>
-
-# FluentX.TitleBar
 
 **Put a Command/Search Bar, navigation, and actions in the title bar without rewriting the layout for every Windows app.**
 
