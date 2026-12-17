@@ -27,6 +27,8 @@ public class FluentTitleBar : Control
     private Button? _minimizeButton;
     private Button? _maximizeButton;
     private Button? _closeButton;
+    private Button? _sidebarToggleButton;
+    private TextBlock? _sidebarToggleGlyph;
 
     static FluentTitleBar() => DefaultStyleKeyProperty.OverrideMetadata(
         typeof(FluentTitleBar), new FrameworkPropertyMetadata(typeof(FluentTitleBar)));
@@ -70,7 +72,10 @@ public class FluentTitleBar : Control
         nameof(ShowSidebarToggle), typeof(bool), typeof(FluentTitleBar), new FrameworkPropertyMetadata(false));
 
     public static readonly DependencyProperty IsSidebarOpenProperty = DependencyProperty.Register(
-        nameof(IsSidebarOpen), typeof(bool), typeof(FluentTitleBar), new FrameworkPropertyMetadata(false));
+        nameof(IsSidebarOpen), typeof(bool), typeof(FluentTitleBar), new FrameworkPropertyMetadata(
+            false,
+            FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
+            OnIsSidebarOpenChanged));
 
     public static readonly DependencyProperty ShowQuickActionsProperty = DependencyProperty.Register(
         nameof(ShowQuickActions), typeof(bool), typeof(FluentTitleBar), new FrameworkPropertyMetadata(true));
@@ -137,6 +142,14 @@ public class FluentTitleBar : Control
 
     /// <summary>Gets or sets whether the associated sidebar is open.</summary>
     public bool IsSidebarOpen { get => (bool)GetValue(IsSidebarOpenProperty); set => SetValue(IsSidebarOpenProperty, value); }
+
+    private static void OnIsSidebarOpenChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (sender is FluentTitleBar titleBar)
+        {
+            titleBar.UpdateSidebarTogglePresentation();
+        }
+    }
 
     /// <summary>Gets or sets whether Quick Actions is visible.</summary>
     public bool ShowQuickActions { get => (bool)GetValue(ShowQuickActionsProperty); set => SetValue(ShowQuickActionsProperty, value); }
@@ -292,6 +305,14 @@ public class FluentTitleBar : Control
         _minimizeButton = GetTemplateChild("PART_MinimizeButton") as Button;
         _maximizeButton = GetTemplateChild("PART_MaximizeButton") as Button;
         _closeButton = GetTemplateChild("PART_CloseButton") as Button;
+        _sidebarToggleButton = GetTemplateChild("PART_SidebarToggle") as Button;
+        _sidebarToggleGlyph = GetTemplateChild("PART_SidebarToggleGlyph") as TextBlock;
+        if (_sidebarToggleButton is { } sidebarToggle)
+        {
+            sidebarToggle.Click += OnSidebarToggleClick;
+        }
+
+        UpdateSidebarTogglePresentation();
 
         HookContentPart("PART_AppMenuButton");
         HookContentPart("PART_AppContent");
@@ -413,6 +434,25 @@ public class FluentTitleBar : Control
         button.Click += handler;
     }
 
+    private void OnSidebarToggleClick(object sender, RoutedEventArgs args) =>
+        SetCurrentValue(IsSidebarOpenProperty, !IsSidebarOpen);
+
+    private void UpdateSidebarTogglePresentation()
+    {
+        var isOpen = IsSidebarOpen;
+        if (_sidebarToggleGlyph is { } glyph)
+        {
+            glyph.Text = isOpen ? "\uE8BB" : "\uE700";
+        }
+
+        if (_sidebarToggleButton is { } button)
+        {
+            var label = isOpen ? "Close navigation pane" : "Open navigation pane";
+            System.Windows.Automation.AutomationProperties.SetName(button, label);
+            button.ToolTip = label;
+        }
+    }
+
     private void HookContentPart(string partName)
     {
         if (GetTemplateChild(partName) is FrameworkElement element)
@@ -438,9 +478,16 @@ public class FluentTitleBar : Control
             _closeButton.Click -= OnCloseClick;
         }
 
+        if (_sidebarToggleButton is not null)
+        {
+            _sidebarToggleButton.Click -= OnSidebarToggleClick;
+        }
+
         _minimizeButton = null;
         _maximizeButton = null;
         _closeButton = null;
+        _sidebarToggleButton = null;
+        _sidebarToggleGlyph = null;
     }
 
     private void OnAttachedWindowClosed(object? sender, EventArgs e) => Detach();

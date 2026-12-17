@@ -108,10 +108,16 @@
                   Height="{StaticResource FluentXTitleBar.ButtonSize}"
                   Margin="4,0"
                   Padding="0"
-                  AutomationProperties.Name="Toggle navigation pane"
+                  AutomationProperties.Name="Open navigation pane"
                   Command="{TemplateBinding SidebarToggleCommand}"
-                  Content="☰"
-                  Visibility="Collapsed" />
+                  ToolTip="Open navigation pane"
+                  Visibility="Collapsed">
+                <TextBlock
+                    x:Name="PART_SidebarToggleGlyph"
+                    FontFamily="Segoe MDL2 Assets"
+                    FontSize="16"
+                    Text="&#xE700;" />
+              </Button>
               <ContentPresenter
                   x:Name="PART_NavigationContent"
                   Margin="4,0"

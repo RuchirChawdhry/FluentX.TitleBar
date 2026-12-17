@@ -22,6 +22,8 @@ public partial class FluentTitleBar : Control
     private RectInt32[]? _previousPassthroughRegions;
     private RectInt32[]? _currentPassthroughRegions;
     private FrameworkElement[] _interactiveParts = [];
+    private Button? _sidebarToggleButton;
+    private TextBlock? _sidebarToggleGlyph;
 
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
         nameof(Title), typeof(string), typeof(FluentTitleBar), new PropertyMetadata(string.Empty));
@@ -57,7 +59,7 @@ public partial class FluentTitleBar : Control
         nameof(ShowSidebarToggle), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(false));
 
     public static readonly DependencyProperty IsSidebarOpenProperty = DependencyProperty.Register(
-        nameof(IsSidebarOpen), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(false));
+        nameof(IsSidebarOpen), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(false, OnIsSidebarOpenChanged));
 
     public static readonly DependencyProperty ShowQuickActionsProperty = DependencyProperty.Register(
         nameof(ShowQuickActions), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true));
@@ -140,6 +142,14 @@ public partial class FluentTitleBar : Control
 
     /// <summary>Gets or sets whether the associated sidebar is open.</summary>
     public bool IsSidebarOpen { get => (bool)GetValue(IsSidebarOpenProperty); set => SetValue(IsSidebarOpenProperty, value); }
+
+    private static void OnIsSidebarOpenChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (sender is FluentTitleBar titleBar)
+        {
+            titleBar.UpdateSidebarTogglePresentation();
+        }
+    }
 
     /// <summary>Gets or sets whether Quick Actions is visible.</summary>
     public bool ShowQuickActions { get => (bool)GetValue(ShowQuickActionsProperty); set => SetValue(ShowQuickActionsProperty, value); }
@@ -361,7 +371,21 @@ public partial class FluentTitleBar : Control
 
     protected override void OnApplyTemplate()
     {
+        if (_sidebarToggleButton is { } previousSidebarToggle)
+        {
+            previousSidebarToggle.Click -= OnSidebarToggleClick;
+        }
+
         base.OnApplyTemplate();
+
+        _sidebarToggleButton = GetTemplateChild("PART_SidebarToggle") as Button;
+        _sidebarToggleGlyph = GetTemplateChild("PART_SidebarToggleGlyph") as TextBlock;
+        if (_sidebarToggleButton is { } sidebarToggle)
+        {
+            sidebarToggle.Click += OnSidebarToggleClick;
+        }
+
+        UpdateSidebarTogglePresentation();
 
         FrameworkElement?[] interactiveParts =
         [
@@ -379,6 +403,25 @@ public partial class FluentTitleBar : Control
         _interactiveParts = interactiveParts.OfType<FrameworkElement>().ToArray();
 
         UpdateInteractiveRegions();
+    }
+
+    private void OnSidebarToggleClick(object sender, RoutedEventArgs args) =>
+        SetValue(IsSidebarOpenProperty, !IsSidebarOpen);
+
+    private void UpdateSidebarTogglePresentation()
+    {
+        var isOpen = IsSidebarOpen;
+        if (_sidebarToggleGlyph is { } glyph)
+        {
+            glyph.Text = isOpen ? "\uE8BB" : "\uE700";
+        }
+
+        if (_sidebarToggleButton is { } button)
+        {
+            var label = isOpen ? "Close navigation pane" : "Open navigation pane";
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
+            ToolTipService.SetToolTip(button, label);
+        }
     }
 
     private void OnLayoutUpdated(object? sender, object args)
