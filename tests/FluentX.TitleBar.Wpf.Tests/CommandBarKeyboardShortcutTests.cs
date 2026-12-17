@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Collections.Concurrent;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -95,19 +96,23 @@ public sealed class CommandBarKeyboardShortcutTests
             FlaKeyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_K);
             Assert.IsTrue(WaitForFocus(uiDispatcher, firstFixture.CommandBox), "Ctrl+K did not focus the first command field.");
             Assert.AreEqual("First command", uiDispatcher.Invoke(() => firstFixture.CommandBox.SelectedText));
+            CollectionAssert.AreEqual(new object?[] { false }, firstFixture.FocusCommand.Parameters.ToArray());
             Assert.IsFalse(HasFocus(uiDispatcher, secondFixture.CommandBox), "The inactive window's command field received focus.");
 
             FlaKeyboard.Type(VirtualKeyShort.ESC);
             Assert.IsTrue(WaitForFocus(uiDispatcher, firstFixture.BodyBox), "Escape did not restore the first window's prior focus.");
+            CollectionAssert.AreEqual(new object?[] { false }, firstFixture.DismissCommand.Parameters.ToArray());
 
             FocusBody(secondFixture, secondAutomationWindow, uiDispatcher);
             FlaKeyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_K);
             Assert.IsTrue(WaitForFocus(uiDispatcher, secondFixture.CommandBox), "Ctrl+K did not focus the second command field.");
             Assert.AreEqual("Second command", uiDispatcher.Invoke(() => secondFixture.CommandBox.SelectedText));
+            CollectionAssert.AreEqual(new object?[] { false }, secondFixture.FocusCommand.Parameters.ToArray());
             Assert.IsFalse(HasFocus(uiDispatcher, firstFixture.CommandBox), "The inactive window's command field received focus.");
 
             FlaKeyboard.Type(VirtualKeyShort.ESC);
             Assert.IsTrue(WaitForFocus(uiDispatcher, secondFixture.BodyBox), "Escape did not restore the second window's prior focus.");
+            CollectionAssert.AreEqual(new object?[] { false }, secondFixture.DismissCommand.Parameters.ToArray());
         }
         finally
         {
@@ -135,7 +140,19 @@ public sealed class CommandBarKeyboardShortcutTests
             Margin = new Thickness(12)
         };
         var bodyBox = new TextBox { Text = "Prior focus target", Margin = new Thickness(12) };
-        var titleBar = new FluentTitleBar { CenterContent = commandBox };
+        var focusCommand = new RecordingCommand(_ =>
+        {
+            commandBox.Focus();
+            Keyboard.Focus(commandBox);
+            commandBox.SelectAll();
+        });
+        var dismissCommand = new RecordingCommand();
+        var titleBar = new FluentTitleBar
+        {
+            CenterContent = commandBox,
+            CommandBarFocusCommand = focusCommand,
+            CommandBarDismissCommand = dismissCommand
+        };
         var layout = new DockPanel();
         DockPanel.SetDock(titleBar, Dock.Top);
         layout.Children.Add(titleBar);
@@ -148,7 +165,7 @@ public sealed class CommandBarKeyboardShortcutTests
             Height = 360,
             Content = layout
         };
-        return new WindowFixture(window, titleBar, commandBox, bodyBox);
+        return new WindowFixture(window, titleBar, commandBox, bodyBox, focusCommand, dismissCommand);
     }
 
     /// <summary>Finds a top-level window by its unique title, waiting for UI Automation to expose it.</summary>
@@ -197,5 +214,31 @@ public sealed class CommandBarKeyboardShortcutTests
         WpfWindow Window,
         FluentTitleBar TitleBar,
         TextBox CommandBox,
-        TextBox BodyBox);
+        TextBox BodyBox,
+        RecordingCommand FocusCommand,
+        RecordingCommand DismissCommand);
+
+    /// <summary>Records host command invocation and optionally performs its UI action.</summary>
+    private sealed class RecordingCommand(Action<object?>? execute = null) : ICommand
+    {
+        /// <summary>Stores parameters received by the test command.</summary>
+        public ConcurrentQueue<object?> Parameters { get; } = new();
+
+        /// <summary>Provides the command event required by ICommand without requery behavior.</summary>
+        public event EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        /// <summary>Allows the recorded test command to execute whenever invoked.</summary>
+        public bool CanExecute(object? parameter) => true;
+
+        /// <summary>Records the argument and runs the optional test action.</summary>
+        public void Execute(object? parameter)
+        {
+            Parameters.Enqueue(parameter);
+            execute?.Invoke(parameter);
+        }
+    }
 }

@@ -30,7 +30,10 @@ jobs:
         run: dotnet restore FluentX.TitleBar.slnx
 
       - name: Build Release
-        run: dotnet build FluentX.TitleBar.slnx --configuration Release --no-restore
+        run: dotnet build FluentX.TitleBar.slnx --configuration Release --no-restore -p:Platform=x64
 
-      - name: Run UI tests
-        run: dotnet test FluentX.TitleBar.slnx --configuration Release --no-build --no-restore
+      - name: Run WPF UI tests
+        run: dotnet test tests/FluentX.TitleBar.Wpf.Tests/FluentX.TitleBar.Wpf.Tests.csproj --configuration Release --no-build --no-restore -p:Platform=x64
+
+      - name: Run WinUI UI tests
+        run: dotnet test --project tests/FluentX.TitleBar.WinUI.Tests/FluentX.TitleBar.WinUI.Tests.csproj --configuration Release --no-build -p:Platform=x64

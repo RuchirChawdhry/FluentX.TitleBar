@@ -14,4 +14,8 @@
     <PackageReference Include="FlaUI.UIA3" />
     <ProjectReference Include="../../src/FluentX.TitleBar.Wpf/FluentX.TitleBar.Wpf.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/PublicApiSnapshot.cs" Link="Shared/PublicApiSnapshot.cs" />
+    <EmbeddedResource Include="../PublicApi/FluentX.TitleBar.Wpf.snapshot" LogicalName="FluentX.TitleBar.Wpf.Tests.PublicApi.snapshot" />
+  </ItemGroup>
 </Project>

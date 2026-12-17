@@ -1,10 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="MSTest.Sdk/4.5.3">
   <PropertyGroup>
+    <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <IsTestProject>true</IsTestProject>
-    <!-- The unpackaged library test host needs framework and runtime dependency files. -->
-    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
-    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <IsPackable>false</IsPackable>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
@@ -13,10 +11,17 @@
     <AssemblyName>FluentX.TitleBar.WinUI.Tests</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="MSTest.TestAdapter" />
-    <PackageReference Include="MSTest.TestFramework" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <PackageReference Include="FlaUI.UIA3" />
     <ProjectReference Include="../../src/FluentX.TitleBar.WinUI/FluentX.TitleBar.WinUI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="App.xaml" />
+    <Page Remove="App.xaml" />
+    <ProjectCapability Include="TestContainer" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/PublicApiSnapshot.cs" Link="Shared/PublicApiSnapshot.cs" />
+    <EmbeddedResource Include="../PublicApi/FluentX.TitleBar.WinUI.snapshot" LogicalName="FluentX.TitleBar.WinUI.Tests.PublicApi.snapshot" />
   </ItemGroup>
 </Project>
