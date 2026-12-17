@@ -73,7 +73,8 @@ internal static class Program
     {
         using var automation = new UIA3Automation();
         using var application = FlaApplication.Launch(executable);
-        var window = application.GetMainWindow(automation, TimeSpan.FromSeconds(30));
+        var window = application.GetMainWindow(automation, TimeSpan.FromSeconds(30))
+            ?? throw new InvalidOperationException($"The {gallery} gallery did not open a main window.");
         var handle = GetWindowHandle(window);
         VerifyScale(handle, options.ExpectedScalePercent);
         PrepareGallery(window);
@@ -103,7 +104,8 @@ internal static class Program
     {
         using var automation = new UIA3Automation();
         using var application = FlaApplication.Launch(executable);
-        var window = application.GetMainWindow(automation, TimeSpan.FromSeconds(30));
+        var window = application.GetMainWindow(automation, TimeSpan.FromSeconds(30))
+            ?? throw new InvalidOperationException($"The {gallery} gallery did not open a main window.");
         var handle = GetWindowHandle(window);
         VerifyScale(handle, options.ExpectedScalePercent);
         PrepareGallery(window);
@@ -165,7 +167,7 @@ internal static class Program
     private static void FocusElement(FlaWindow window, string automationId)
     {
         window.SetForeground();
-        FindElement(window, automationId).SetFocus();
+        FindElement(window, automationId).Focus();
         WaitForLayout();
     }
 
