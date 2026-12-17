@@ -11,6 +11,7 @@
   <Color x:Key="FluentXTitleBar.ActiveBackgroundColor">#005FB8</Color>
   <Color x:Key="FluentXTitleBar.ActiveForegroundColor">#FFFFFFFF</Color>
   <Color x:Key="FluentXTitleBar.InactiveBackgroundColor">#365A7C</Color>
+  <Color x:Key="FluentXTitleBar.InactiveForegroundColor">#FFFFFFFF</Color>
   <SolidColorBrush x:Key="FluentXTitleBar.ActiveBackgroundBrush" Color="{StaticResource FluentXTitleBar.ActiveBackgroundColor}" />
   <SolidColorBrush x:Key="FluentXTitleBar.ActiveForegroundBrush" Color="{StaticResource FluentXTitleBar.ActiveForegroundColor}" />
   <SolidColorBrush x:Key="FluentXTitleBar.InactiveBackgroundBrush" Color="{StaticResource FluentXTitleBar.InactiveBackgroundColor}" />
