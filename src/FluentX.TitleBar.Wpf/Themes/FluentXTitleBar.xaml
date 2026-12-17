@@ -5,6 +5,7 @@
   <sys:Double x:Key="FluentXTitleBar.Height">48</sys:Double>
   <Thickness x:Key="FluentXTitleBar.HorizontalPadding">8,0,8,0</Thickness>
   <sys:Double x:Key="FluentXTitleBar.ButtonSize">40</sys:Double>
+  <sys:Double x:Key="FluentXTitleBar.CaptionButtonWidth">46</sys:Double>
   <sys:Double x:Key="FluentXTitleBar.IconSize">16</sys:Double>
   <CornerRadius x:Key="FluentXTitleBar.CornerRadius">6</CornerRadius>
   <FontFamily x:Key="FluentXTitleBar.FontFamily">Segoe UI Variable</FontFamily>
@@ -12,7 +13,13 @@
   <Color x:Key="FluentXTitleBar.ActiveBackgroundColor">#005FB8</Color>
   <Color x:Key="FluentXTitleBar.ActiveForegroundColor">#FFFFFFFF</Color>
   <Color x:Key="FluentXTitleBar.InactiveBackgroundColor">#365A7C</Color>
+  <Color x:Key="FluentXTitleBar.CaptionButtonHoverColor">#24FFFFFF</Color>
+  <Color x:Key="FluentXTitleBar.CaptionButtonPressedColor">#48FFFFFF</Color>
+  <Color x:Key="FluentXTitleBar.CloseButtonHoverColor">#C42B1C</Color>
   <SolidColorBrush x:Key="FluentXTitleBar.ActiveBackgroundBrush" Color="{StaticResource FluentXTitleBar.ActiveBackgroundColor}" />
   <SolidColorBrush x:Key="FluentXTitleBar.ActiveForegroundBrush" Color="{StaticResource FluentXTitleBar.ActiveForegroundColor}" />
   <SolidColorBrush x:Key="FluentXTitleBar.InactiveBackgroundBrush" Color="{StaticResource FluentXTitleBar.InactiveBackgroundColor}" />
+  <SolidColorBrush x:Key="FluentXTitleBar.CaptionButtonHoverBrush" Color="{StaticResource FluentXTitleBar.CaptionButtonHoverColor}" />
+  <SolidColorBrush x:Key="FluentXTitleBar.CaptionButtonPressedBrush" Color="{StaticResource FluentXTitleBar.CaptionButtonPressedColor}" />
+  <SolidColorBrush x:Key="FluentXTitleBar.CloseButtonHoverBrush" Color="{StaticResource FluentXTitleBar.CloseButtonHoverColor}" />
 </ResourceDictionary>

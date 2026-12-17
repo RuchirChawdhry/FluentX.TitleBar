@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Shell;
 
 namespace FluentX.TitleBar.Wpf;
 
@@ -9,8 +10,21 @@ namespace FluentX.TitleBar.Wpf;
 /// </summary>
 public class FluentTitleBar : Control
 {
+    private Window? _attachedWindow;
+    private WindowChrome? _previousWindowChrome;
+    private WindowChrome? _appliedWindowChrome;
+    private WindowStyle _previousWindowStyle;
+    private Button? _minimizeButton;
+    private Button? _maximizeButton;
+    private Button? _closeButton;
+
     static FluentTitleBar() => DefaultStyleKeyProperty.OverrideMetadata(
         typeof(FluentTitleBar), new FrameworkPropertyMetadata(typeof(FluentTitleBar)));
+
+    private static readonly DependencyPropertyKey IsAttachedPropertyKey = DependencyProperty.RegisterReadOnly(
+        nameof(IsAttached), typeof(bool), typeof(FluentTitleBar), new FrameworkPropertyMetadata(false));
+
+    public static readonly DependencyProperty IsAttachedProperty = IsAttachedPropertyKey.DependencyProperty;
 
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
         nameof(Title), typeof(string), typeof(FluentTitleBar), new FrameworkPropertyMetadata(string.Empty));
@@ -69,6 +83,9 @@ public class FluentTitleBar : Control
     public static readonly DependencyProperty CenterMaxWidthProperty = DependencyProperty.Register(
         nameof(CenterMaxWidth), typeof(double), typeof(FluentTitleBar), new FrameworkPropertyMetadata(600d));
 
+    /// <summary>Gets whether this title bar is attached to a window.</summary>
+    public bool IsAttached => (bool)GetValue(IsAttachedProperty);
+
     /// <summary>Gets or sets the title text.</summary>
     public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
 
@@ -125,4 +142,185 @@ public class FluentTitleBar : Control
 
     /// <summary>Gets or sets the maximum width of the center slot in device-independent pixels.</summary>
     public double CenterMaxWidth { get => (double)GetValue(CenterMaxWidthProperty); set => SetValue(CenterMaxWidthProperty, value); }
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+
+        if (e.Property == HeightProperty && _appliedWindowChrome is { } chrome)
+        {
+            chrome.CaptionHeight = GetCaptionHeight();
+        }
+    }
+
+    /// <summary>Attaches this title bar to a window without requiring a window subclass.</summary>
+    /// <param name="window">The window whose title bar and resize border this control will manage.</param>
+    public void Attach(Window window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+
+        if (!Dispatcher.CheckAccess() || !window.Dispatcher.CheckAccess())
+        {
+            throw new InvalidOperationException("The title bar must be attached on the window's UI thread.");
+        }
+
+        if (ReferenceEquals(_attachedWindow, window))
+        {
+            return;
+        }
+
+        if (_attachedWindow is not null)
+        {
+            throw new InvalidOperationException("This title bar is already attached to another window.");
+        }
+
+        var previousWindowChrome = WindowChrome.GetWindowChrome(window);
+        var appliedWindowChrome = previousWindowChrome?.CloneCurrentValue() as WindowChrome ?? new WindowChrome();
+        var previousWindowStyle = window.WindowStyle;
+        var captionHeight = GetCaptionHeight();
+
+        appliedWindowChrome.CaptionHeight = captionHeight;
+        if (previousWindowChrome is null)
+        {
+            appliedWindowChrome.ResizeBorderThickness = SystemParameters.WindowResizeBorderThickness;
+            appliedWindowChrome.GlassFrameThickness = new Thickness(0);
+        }
+
+        appliedWindowChrome.UseAeroCaptionButtons = false;
+
+        try
+        {
+            window.SetCurrentValue(Window.WindowStyleProperty, WindowStyle.None);
+            window.SetCurrentValue(WindowChrome.WindowChromeProperty, appliedWindowChrome);
+            window.Closed += OnAttachedWindowClosed;
+
+            _attachedWindow = window;
+            _previousWindowChrome = previousWindowChrome;
+            _appliedWindowChrome = appliedWindowChrome;
+            _previousWindowStyle = previousWindowStyle;
+            SetValue(IsAttachedPropertyKey, true);
+        }
+        catch
+        {
+            window.SetCurrentValue(WindowChrome.WindowChromeProperty, previousWindowChrome);
+            window.SetCurrentValue(Window.WindowStyleProperty, previousWindowStyle);
+            throw;
+        }
+    }
+
+    /// <summary>Restores the window style and chrome captured by <see cref="Attach(Window)"/>.</summary>
+    public void Detach()
+    {
+        var window = _attachedWindow;
+        if (window is null)
+        {
+            return;
+        }
+
+        if (!window.Dispatcher.CheckAccess())
+        {
+            throw new InvalidOperationException("The title bar must be detached on the window's UI thread.");
+        }
+
+        window.Closed -= OnAttachedWindowClosed;
+        window.SetCurrentValue(WindowChrome.WindowChromeProperty, _previousWindowChrome);
+        window.SetCurrentValue(Window.WindowStyleProperty, _previousWindowStyle);
+
+        _attachedWindow = null;
+        _previousWindowChrome = null;
+        _appliedWindowChrome = null;
+        SetValue(IsAttachedPropertyKey, false);
+    }
+
+    public override void OnApplyTemplate()
+    {
+        UnhookCaptionButtons();
+        base.OnApplyTemplate();
+
+        _minimizeButton = GetTemplateChild("PART_MinimizeButton") as Button;
+        _maximizeButton = GetTemplateChild("PART_MaximizeButton") as Button;
+        _closeButton = GetTemplateChild("PART_CloseButton") as Button;
+
+        HookCaptionButton(_minimizeButton, OnMinimizeClick);
+        HookCaptionButton(_maximizeButton, OnMaximizeRestoreClick);
+        HookCaptionButton(_closeButton, OnCloseClick);
+    }
+
+    private double GetCaptionHeight()
+    {
+        if (double.IsFinite(Height) && Height > 0)
+        {
+            return Height;
+        }
+
+        return double.IsFinite(ActualHeight) && ActualHeight > 0 ? ActualHeight : 48d;
+    }
+
+    private static void HookCaptionButton(Button? button, RoutedEventHandler handler)
+    {
+        if (button is null)
+        {
+            return;
+        }
+
+        WindowChrome.SetIsHitTestVisibleInChrome(button, true);
+        button.Click += handler;
+    }
+
+    private void UnhookCaptionButtons()
+    {
+        if (_minimizeButton is not null)
+        {
+            _minimizeButton.Click -= OnMinimizeClick;
+        }
+
+        if (_maximizeButton is not null)
+        {
+            _maximizeButton.Click -= OnMaximizeRestoreClick;
+        }
+
+        if (_closeButton is not null)
+        {
+            _closeButton.Click -= OnCloseClick;
+        }
+
+        _minimizeButton = null;
+        _maximizeButton = null;
+        _closeButton = null;
+    }
+
+    private void OnAttachedWindowClosed(object? sender, EventArgs e) => Detach();
+
+    private void OnMinimizeClick(object sender, RoutedEventArgs e)
+    {
+        if (_attachedWindow is { } window && window.ResizeMode != ResizeMode.NoResize)
+        {
+            SystemCommands.MinimizeWindow(window);
+        }
+    }
+
+    private void OnMaximizeRestoreClick(object sender, RoutedEventArgs e)
+    {
+        if (_attachedWindow is not { } window)
+        {
+            return;
+        }
+
+        if (window.WindowState == WindowState.Maximized)
+        {
+            SystemCommands.RestoreWindow(window);
+        }
+        else if (window.ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)
+        {
+            SystemCommands.MaximizeWindow(window);
+        }
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e)
+    {
+        if (_attachedWindow is { } window)
+        {
+            SystemCommands.CloseWindow(window);
+        }
+    }
 }

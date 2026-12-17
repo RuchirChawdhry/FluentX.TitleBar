@@ -98,7 +98,78 @@
                   Content="{TemplateBinding SettingsContent}"
                   VerticalAlignment="Center"
                   Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
-              <ContentPresenter x:Name="PART_CaptionButtons" VerticalAlignment="Center" />
+              <StackPanel x:Name="PART_CaptionButtons" Height="{TemplateBinding Height}" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel.Style>
+                  <Style TargetType="{x:Type StackPanel}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsAttached, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <Button
+                    x:Name="PART_MinimizeButton"
+                    Height="{Binding Height, RelativeSource={RelativeSource AncestorType={x:Type local:FluentTitleBar}}}"
+                    ToolTip="Minimize">
+                  <Button.Style>
+                    <Style TargetType="{x:Type Button}" BasedOn="{StaticResource FluentXTitleBar.CaptionButtonStyle}">
+                      <Setter Property="AutomationProperties.Name" Value="Minimize" />
+                      <Setter Property="Content">
+                        <Setter.Value>
+                          <TextBlock Text="&#xE921;" />
+                        </Setter.Value>
+                      </Setter>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding ResizeMode, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="NoResize">
+                          <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Style>
+                </Button>
+                <Button
+                    x:Name="PART_MaximizeButton"
+                    Height="{Binding Height, RelativeSource={RelativeSource AncestorType={x:Type local:FluentTitleBar}}}"
+                    ToolTip="Maximize">
+                  <Button.Style>
+                    <Style TargetType="{x:Type Button}" BasedOn="{StaticResource FluentXTitleBar.CaptionButtonStyle}">
+                      <Setter Property="AutomationProperties.Name" Value="Maximize" />
+                      <Setter Property="Content">
+                        <Setter.Value>
+                          <TextBlock Text="&#xE922;" />
+                        </Setter.Value>
+                      </Setter>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding ResizeMode, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="NoResize">
+                          <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding ResizeMode, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="CanMinimize">
+                          <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="Maximized">
+                          <Setter Property="AutomationProperties.Name" Value="Restore" />
+                          <Setter Property="ToolTip" Value="Restore" />
+                          <Setter Property="Content">
+                            <Setter.Value>
+                              <TextBlock Text="&#xE923;" />
+                            </Setter.Value>
+                          </Setter>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Button.Style>
+                </Button>
+                <Button
+                    x:Name="PART_CloseButton"
+                    Height="{Binding Height, RelativeSource={RelativeSource AncestorType={x:Type local:FluentTitleBar}}}"
+                    Style="{StaticResource FluentXTitleBar.CloseCaptionButtonStyle}"
+                    AutomationProperties.Name="Close"
+                    ToolTip="Close">
+                  <TextBlock Text="&#xE8BB;" />
+                </Button>
+              </StackPanel>
             </StackPanel>
 
           </Grid>
@@ -119,5 +190,60 @@
         <Setter Property="Visibility" Value="Collapsed" />
       </DataTrigger>
     </Style.Triggers>
+  </Style>
+
+  <Style x:Key="FluentXTitleBar.CaptionButtonStyle" TargetType="{x:Type Button}">
+    <Setter Property="Width" Value="{StaticResource FluentXTitleBar.CaptionButtonWidth}" />
+    <Setter Property="Height" Value="{StaticResource FluentXTitleBar.Height}" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource FluentXTitleBar.ActiveForegroundBrush}" />
+    <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="Focusable" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type Button}">
+          <Border Background="{TemplateBinding Background}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter Property="Background" Value="{StaticResource FluentXTitleBar.CaptionButtonHoverBrush}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter Property="Background" Value="{StaticResource FluentXTitleBar.CaptionButtonPressedBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.45" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style x:Key="FluentXTitleBar.CloseCaptionButtonStyle"
+         TargetType="{x:Type Button}"
+         BasedOn="{StaticResource FluentXTitleBar.CaptionButtonStyle}">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type Button}">
+          <Border Background="{TemplateBinding Background}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter Property="Background" Value="{StaticResource FluentXTitleBar.CloseButtonHoverBrush}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter Property="Background" Value="#A82216" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 </ResourceDictionary>
