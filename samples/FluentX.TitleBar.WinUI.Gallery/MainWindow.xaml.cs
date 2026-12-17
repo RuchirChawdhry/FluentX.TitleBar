@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Windows.UI;
 
 namespace FluentX.TitleBar.WinUI.Gallery;
 
@@ -30,9 +32,104 @@ public sealed partial class MainWindow : Window
         InlineTabs.ItemsSource = _tabs;
         InlineTabs.SelectedIndex = 0;
         CommandBox.ItemsSource = SampleSuggestions;
+        CompactCommandBox.ItemsSource = SampleSuggestions;
+        SamplePicker.SelectionChanged += OnSamplePickerSelectionChanged;
+        PalettePicker.SelectionChanged += OnPalettePickerSelectionChanged;
+        CenterWidthRatioSlider.ValueChanged += OnCenterWidthValueChanged;
+        CenterMinWidthSlider.ValueChanged += OnCenterWidthValueChanged;
+        CenterMaxWidthSlider.ValueChanged += OnCenterWidthValueChanged;
+        ApplySample();
+        ApplyPalette();
+        UpdateCenterWidth(null);
         TitleBar.CommandBarFocusCommand = new DelegateCommand(FocusCommandBar);
         TitleBar.CommandBarDismissCommand = new DelegateCommand(DismissCommandBar);
         TitleBar.Attach(this);
+    }
+
+    /// <summary>Applies the selected example's title bar content slots.</summary>
+    private void OnSamplePickerSelectionChanged(object sender, SelectionChangedEventArgs args) => ApplySample();
+
+    /// <summary>Applies the selected example's color palette.</summary>
+    private void OnPalettePickerSelectionChanged(object sender, SelectionChangedEventArgs args) => ApplyPalette();
+
+    /// <summary>Updates the public content slots to match the selected gallery example.</summary>
+    private void ApplySample()
+    {
+        var index = SamplePicker.SelectedIndex;
+        var showNavigation = index is 1 or 5;
+        var showTabs = index is 3 or 5;
+        var showCenter = index is 2 or 3 or 4 or 5;
+        var showActions = index is 1 or 5;
+        var showQuickActions = index is 4 or 5;
+        var showSettings = index == 5;
+
+        TitleBar.NavigationContent = showNavigation ? NavigationContentElement : null;
+        TitleBar.TabsContent = showTabs ? InlineTabs : null;
+        TitleBar.CenterContent = showCenter ? CenterContentElement : null;
+        TitleBar.CompactCenterContent = showCenter ? CompactCenterContentElement : null;
+        TitleBar.ActionsContent = showActions ? ActionsContentElement : null;
+        TitleBar.QuickActionsContent = showQuickActions ? QuickActionsContentElement : null;
+        TitleBar.SettingsContent = showSettings ? SettingsContentElement : null;
+        TitleBar.ShowSidebarToggle = index != 0 && SidebarToggleVisibility.IsOn;
+
+        (SampleTitle.Text, SampleDescription.Text) = index switch
+        {
+            0 => ("Minimal", "Only the window title remains in the title bar. This is the smallest content configuration."),
+            1 => ("Standard", "Application navigation and primary actions sit on either side of the window title."),
+            2 => ("Centered field", "A command field stays centered between the window controls."),
+            3 => ("Inline tabs", "Select a tab to update this page, or close it with its close button. The centered command field remains available."),
+            4 => ("Custom Quick Actions", "A custom action group occupies the Quick Actions slot beside the centered command field."),
+            _ => ("Fully populated", "All title bar content slots are active: navigation, tabs, a centered command field, primary actions, Quick Actions, and Settings.")
+        };
+        ShowTab(InlineTabs.SelectedItem as GalleryTab);
+    }
+
+    /// <summary>Updates the title bar and native caption colors for the selected palette.</summary>
+    private void ApplyPalette()
+    {
+        var (background, foreground) = PalettePicker.SelectedIndex switch
+        {
+            1 => (Color.FromArgb(255, 63, 81, 181), Color.FromArgb(255, 255, 255, 255)),
+            2 => (Color.FromArgb(255, 55, 65, 81), Color.FromArgb(255, 255, 255, 255)),
+            3 => (Color.FromArgb(255, 243, 244, 246), Color.FromArgb(255, 31, 41, 55)),
+            _ => (Color.FromArgb(255, 31, 108, 74), Color.FromArgb(255, 255, 255, 255))
+        };
+        TitleBar.Background = new SolidColorBrush(background);
+        TitleBar.Foreground = new SolidColorBrush(foreground);
+        TitleBar.ActiveCaptionBackgroundColor = background;
+        TitleBar.ActiveCaptionForegroundColor = foreground;
+        TitleBar.InactiveCaptionBackgroundColor = background;
+        TitleBar.InactiveCaptionForegroundColor = foreground;
+    }
+
+    /// <summary>Applies the centered field ratio and width bounds to the title bar.</summary>
+    private void OnCenterWidthValueChanged(object sender, RangeBaseValueChangedEventArgs args) =>
+        UpdateCenterWidth(sender as Slider);
+
+    /// <summary>Clamps minimum and maximum widths and refreshes their live values.</summary>
+    private void UpdateCenterWidth(Slider? changedSlider)
+    {
+        var minimum = CenterMinWidthSlider.Value;
+        var maximum = CenterMaxWidthSlider.Value;
+        if (maximum < minimum)
+        {
+            if (ReferenceEquals(changedSlider, CenterMinWidthSlider))
+            {
+                CenterMaxWidthSlider.Value = minimum;
+                maximum = minimum;
+            }
+            else
+            {
+                CenterMinWidthSlider.Value = maximum;
+                minimum = maximum;
+            }
+        }
+
+        TitleBar.CenterWidthRatio = CenterWidthRatioSlider.Value;
+        TitleBar.CenterMinWidth = minimum;
+        TitleBar.CenterMaxWidth = maximum;
+        CenterWidthRatioValue.Text = $"{CenterWidthRatioSlider.Value:P0}";
+        CenterWidthBoundsValue.Text = $"{minimum:0}–{maximum:0} px";
     }
 
     /// <summary>Shows the selected tab's sample page in the gallery body.</summary>

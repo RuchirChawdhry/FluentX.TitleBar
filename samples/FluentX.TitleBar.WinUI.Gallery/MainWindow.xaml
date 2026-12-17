@@ -1,120 +1,357 @@
-<Window
-  x:Class="FluentX.TitleBar.WinUI.Gallery.MainWindow"
-  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:fx="using:FluentX.TitleBar.WinUI">
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="48" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
+﻿<Window
+    x:Class="FluentX.TitleBar.WinUI.Gallery.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:Microsoft.Xaml.Interactivity"
+    xmlns:fx="using:FluentX.TitleBar.WinUI"
+    xmlns:i="using:Microsoft.Xaml.Interactivity">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-    <fx:FluentTitleBar
-      x:Name="TitleBar"
-      Grid.Row="0"
-      Height="48"
-      Title="Workspace"
-      CenterWidthRatio="0.28"
-      CenterMinWidth="210"
-      CenterMaxWidth="300">
-      <fx:FluentTitleBar.TabsContent>
-        <ListView
-          x:Name="InlineTabs"
-          Padding="0"
-          Background="Transparent"
-          BorderThickness="0"
-          ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-          ScrollViewer.HorizontalScrollMode="Disabled"
-          ScrollViewer.VerticalScrollBarVisibility="Hidden"
-          ScrollViewer.VerticalScrollMode="Disabled"
-          SelectionChanged="OnInlineTabSelectionChanged"
-          SelectionMode="Single">
-          <ListView.ItemsPanel>
-            <ItemsPanelTemplate>
-              <ItemsStackPanel Orientation="Horizontal" />
-            </ItemsPanelTemplate>
-          </ListView.ItemsPanel>
-          <ListView.ItemContainerStyle>
-            <Style TargetType="ListViewItem">
-              <Setter Property="Margin" Value="2,0" />
-              <Setter Property="Padding" Value="6,2" />
-            </Style>
-          </ListView.ItemContainerStyle>
-          <ListView.ItemTemplate>
-            <DataTemplate>
-              <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+        <fx:FluentTitleBar
+            x:Name="TitleBar"
+            Title="Workspace"
+            Grid.Row="0"
+            Height="48"
+            CenterMaxWidth="300"
+            CenterMinWidth="210"
+            CenterWidthRatio="0.28"
+            ShowSidebarToggle="True">
+            <fx:FluentTitleBar.NavigationContent>
                 <TextBlock
-                  Margin="0,0,6,0"
-                  VerticalAlignment="Center"
-                  Text="{Binding Title}" />
+                    x:Name="NavigationContentElement"
+                    VerticalAlignment="Center"
+                    FontWeight="SemiBold"
+                    Text="Library" />
+            </fx:FluentTitleBar.NavigationContent>
+            <fx:FluentTitleBar.TabsContent>
+                <ListView
+                    x:Name="InlineTabs"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                    ScrollViewer.HorizontalScrollMode="Disabled"
+                    ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                    ScrollViewer.VerticalScrollMode="Disabled"
+                    SelectionChanged="OnInlineTabSelectionChanged"
+                    SelectionMode="Single">
+                    <ListView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <ItemsStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListView.ItemsPanel>
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Margin" Value="2,0" />
+                            <Setter Property="Padding" Value="6,2" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Title}" />
+                                <Button
+                                    Width="20"
+                                    Height="20"
+                                    Padding="0"
+                                    AutomationProperties.HelpText="Closes this tab"
+                                    AutomationProperties.Name="Close tab"
+                                    Click="OnInlineTabCloseClick"
+                                    Content="×"
+                                    Tag="{Binding}"
+                                    ToolTipService.ToolTip="Close tab" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </fx:FluentTitleBar.TabsContent>
+            <fx:FluentTitleBar.CenterContent>
+                <Grid x:Name="CenterContentElement">
+                    <AutoSuggestBox
+                        x:Name="CommandBox"
+                        Width="260"
+                        AutomationProperties.AcceleratorKey="Ctrl+K"
+                        AutomationProperties.Name="Search commands and content"
+                        GotFocus="OnCommandBoxGotFocus"
+                        PlaceholderText="Search commands or content  (Ctrl+K)"
+                        QueryIcon="Find"
+                        TextChanged="OnCommandTextChanged"
+                        ToolTipService.ToolTip="Search commands and content (Ctrl+K)" />
+                </Grid>
+            </fx:FluentTitleBar.CenterContent>
+            <fx:FluentTitleBar.CompactCenterContent>
+                <Grid x:Name="CompactCenterContentElement">
+                    <Button
+                        x:Name="CompactSearchButton"
+                        AutomationProperties.AcceleratorKey="Ctrl+K"
+                        AutomationProperties.Name="Open command search"
+                        Content="Search  (Ctrl+K)"
+                        ToolTipService.ToolTip="Open command search (Ctrl+K)">
+                        <Button.Flyout>
+                            <Flyout x:Name="CompactSearchFlyout" Opened="OnCompactSearchFlyoutOpened">
+                                <AutoSuggestBox
+                                    x:Name="CompactCommandBox"
+                                    Width="360"
+                                    AutomationProperties.AcceleratorKey="Ctrl+K"
+                                    AutomationProperties.Name="Search commands and content"
+                                    PlaceholderText="Search commands or content  (Ctrl+K)"
+                                    QueryIcon="Find"
+                                    TextChanged="OnCommandTextChanged"
+                                    ToolTipService.ToolTip="Search commands and content (Ctrl+K)" />
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+            </fx:FluentTitleBar.CompactCenterContent>
+            <fx:FluentTitleBar.ActionsContent>
+                <StackPanel
+                    x:Name="ActionsContentElement"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal">
+                    <Button
+                        Margin="0,0,4,0"
+                        Padding="8,4"
+                        Content="Save" />
+                    <Button Padding="8,4" Content="Share" />
+                </StackPanel>
+            </fx:FluentTitleBar.ActionsContent>
+            <fx:FluentTitleBar.QuickActionsContent>
+                <StackPanel
+                    x:Name="QuickActionsContentElement"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal">
+                    <Button
+                        Padding="8,4"
+                        Content="New"
+                        ToolTipService.ToolTip="Create a new item" />
+                    <Button
+                        Margin="4,0,0,0"
+                        Padding="8,4"
+                        Content="Pin"
+                        ToolTipService.ToolTip="Pin this workspace" />
+                </StackPanel>
+            </fx:FluentTitleBar.QuickActionsContent>
+            <fx:FluentTitleBar.SettingsContent>
                 <Button
-                  Width="20"
-                  Height="20"
-                  Padding="0"
-                  Click="OnInlineTabCloseClick"
-                  Content="×"
-                  Tag="{Binding}"
-                  AutomationProperties.Name="Close tab"
-                  AutomationProperties.HelpText="Closes this tab"
-                  ToolTipService.ToolTip="Close tab" />
-              </StackPanel>
-            </DataTemplate>
-          </ListView.ItemTemplate>
-        </ListView>
-      </fx:FluentTitleBar.TabsContent>
-      <fx:FluentTitleBar.CenterContent>
-        <AutoSuggestBox
-          x:Name="CommandBox"
-          Width="260"
-          AutomationProperties.Name="Search commands and content"
-          AutomationProperties.AcceleratorKey="Ctrl+K"
-          PlaceholderText="Search commands or content  (Ctrl+K)"
-          ToolTipService.ToolTip="Search commands and content (Ctrl+K)"
-          QueryIcon="Find"
-          TextChanged="OnCommandTextChanged"
-          GotFocus="OnCommandBoxGotFocus" />
-      </fx:FluentTitleBar.CenterContent>
-      <fx:FluentTitleBar.CompactCenterContent>
-        <Button
-          x:Name="CompactSearchButton"
-          Content="Search  (Ctrl+K)"
-          AutomationProperties.Name="Open command search"
-          AutomationProperties.AcceleratorKey="Ctrl+K"
-          ToolTipService.ToolTip="Open command search (Ctrl+K)">
-          <Button.Flyout>
-            <Flyout x:Name="CompactSearchFlyout" Opened="OnCompactSearchFlyoutOpened">
-              <AutoSuggestBox
-                x:Name="CompactCommandBox"
-                Width="360"
-                AutomationProperties.Name="Search commands and content"
-                AutomationProperties.AcceleratorKey="Ctrl+K"
-                PlaceholderText="Search commands or content  (Ctrl+K)"
-                ToolTipService.ToolTip="Search commands and content (Ctrl+K)"
-                QueryIcon="Find"
-                TextChanged="OnCommandTextChanged" />
-            </Flyout>
-          </Button.Flyout>
-        </Button>
-      </fx:FluentTitleBar.CompactCenterContent>
-    </fx:FluentTitleBar>
+                    x:Name="SettingsContentElement"
+                    Padding="8,4"
+                    AutomationProperties.Name="Open settings"
+                    Content="Settings" />
+            </fx:FluentTitleBar.SettingsContent>
+        </fx:FluentTitleBar>
 
-    <ScrollViewer Grid.Row="1">
-      <StackPanel
-        MaxWidth="760"
-        Padding="32"
-        Spacing="12">
-        <TextBlock
-          FontSize="28"
-          FontWeight="SemiBold"
-          Text="Interactive inline tabs" />
-        <TextBlock Text="The tab strip is arbitrary content hosted by TabsContent. Select a tab to change the page, or close it with its close button. The centered command field remains available." TextWrapping="Wrap" />
-        <TextBlock
-          x:Name="TabPageTitle"
-          Margin="0,16,0,0"
-          FontSize="20"
-          FontWeight="SemiBold" />
-        <TextBlock x:Name="TabPageDescription" TextWrapping="Wrap" />
-      </StackPanel>
-    </ScrollViewer>
-  </Grid>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel
+                MaxWidth="1040"
+                Padding="28"
+                Spacing="12">
+                <TextBlock
+                    FontSize="28"
+                    FontWeight="SemiBold"
+                    Text="FluentX.TitleBar gallery" />
+                <TextBlock
+                    Margin="0,0,0,8"
+                    Text="Choose a title bar example, then change its live properties. The WPF gallery uses the same examples, labels, and controls."
+                    TextWrapping="Wrap" />
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="280" />
+                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border
+                        Grid.Column="0"
+                        Padding="18"
+                        Background="#FFF3F4F6"
+                        CornerRadius="8">
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                FontSize="18"
+                                FontWeight="SemiBold"
+                                Text="Live configuration" />
+                            <TextBlock Margin="0,10,0,0" Text="Example" />
+                            <ComboBox x:Name="SamplePicker" SelectedIndex="5">
+                                <ComboBoxItem Content="Minimal" />
+                                <ComboBoxItem Content="Standard" />
+                                <ComboBoxItem Content="Centered field" />
+                                <ComboBoxItem Content="Inline tabs" />
+                                <ComboBoxItem Content="Custom Quick Actions" />
+                                <ComboBoxItem Content="Fully populated" />
+                            </ComboBox>
+
+                            <TextBlock Margin="0,8,0,0" Text="Caption color" />
+                            <ComboBox x:Name="PalettePicker" SelectedIndex="0">
+                                <ComboBoxItem Content="Forest" />
+                                <ComboBoxItem Content="Indigo" />
+                                <ComboBoxItem Content="Slate" />
+                                <ComboBoxItem Content="Light" />
+                            </ComboBox>
+
+                            <ToggleSwitch
+                                x:Name="CenterContentToggle"
+                                Header="Show centered content"
+                                IsOn="True">
+                                <i:Interaction.Behaviors>
+                                    <core:EventTriggerBehavior EventName="Toggled">
+                                        <core:ChangePropertyAction
+                                            PropertyName="ShowCenterContent"
+                                            TargetObject="{Binding ElementName=TitleBar}"
+                                            Value="{Binding IsOn, ElementName=CenterContentToggle}" />
+                                    </core:EventTriggerBehavior>
+                                </i:Interaction.Behaviors>
+                            </ToggleSwitch>
+                            <ToggleSwitch
+                                x:Name="SidebarToggleVisibility"
+                                Header="Show sidebar toggle"
+                                IsOn="True">
+                                <i:Interaction.Behaviors>
+                                    <core:EventTriggerBehavior EventName="Toggled">
+                                        <core:ChangePropertyAction
+                                            PropertyName="ShowSidebarToggle"
+                                            TargetObject="{Binding ElementName=TitleBar}"
+                                            Value="{Binding IsOn, ElementName=SidebarToggleVisibility}" />
+                                    </core:EventTriggerBehavior>
+                                </i:Interaction.Behaviors>
+                            </ToggleSwitch>
+                            <ToggleSwitch
+                                x:Name="QuickActionsToggle"
+                                Header="Show Quick Actions"
+                                IsOn="True">
+                                <i:Interaction.Behaviors>
+                                    <core:EventTriggerBehavior EventName="Toggled">
+                                        <core:ChangePropertyAction
+                                            PropertyName="ShowQuickActions"
+                                            TargetObject="{Binding ElementName=TitleBar}"
+                                            Value="{Binding IsOn, ElementName=QuickActionsToggle}" />
+                                    </core:EventTriggerBehavior>
+                                </i:Interaction.Behaviors>
+                            </ToggleSwitch>
+                            <ToggleSwitch
+                                x:Name="SettingsToggle"
+                                Header="Show Settings"
+                                IsOn="True">
+                                <i:Interaction.Behaviors>
+                                    <core:EventTriggerBehavior EventName="Toggled">
+                                        <core:ChangePropertyAction
+                                            PropertyName="ShowSettings"
+                                            TargetObject="{Binding ElementName=TitleBar}"
+                                            Value="{Binding IsOn, ElementName=SettingsToggle}" />
+                                    </core:EventTriggerBehavior>
+                                </i:Interaction.Behaviors>
+                            </ToggleSwitch>
+
+                            <TextBlock Margin="0,8,0,0" Text="Center width ratio" />
+                            <Slider
+                                x:Name="CenterWidthRatioSlider"
+                                Maximum="0.6"
+                                Minimum="0.1"
+                                StepFrequency="0.05"
+                                TickFrequency="0.05"
+                                Value="0.28" />
+                            <TextBlock
+                                x:Name="CenterWidthRatioValue"
+                                Margin="0,0,0,4"
+                                Foreground="#FF666666" />
+                            <TextBlock Text="Minimum width" />
+                            <Slider
+                                x:Name="CenterMinWidthSlider"
+                                Maximum="360"
+                                Minimum="120"
+                                StepFrequency="10"
+                                TickFrequency="10"
+                                Value="210" />
+                            <TextBlock Text="Maximum width" />
+                            <Slider
+                                x:Name="CenterMaxWidthSlider"
+                                Maximum="520"
+                                Minimum="240"
+                                StepFrequency="10"
+                                TickFrequency="10"
+                                Value="300" />
+                            <TextBlock
+                                x:Name="CenterWidthBoundsValue"
+                                Margin="0,0,0,4"
+                                Foreground="#FF666666" />
+                            <TextBlock Margin="0,4,0,0" Text="Sidebar" />
+                            <ToggleSwitch
+                                x:Name="SidebarOpenToggle"
+                                Header="Open sidebar"
+                                IsOn="{Binding IsSidebarOpen, ElementName=TitleBar, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Column="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            x:Name="SidebarPreview"
+                            Grid.Column="0"
+                            Padding="16"
+                            Background="#FFF3F4F6"
+                            CornerRadius="8"
+                            Visibility="Collapsed">
+                            <i:Interaction.Behaviors>
+                                <core:DataTriggerBehavior Binding="{Binding IsSidebarOpen, ElementName=TitleBar}" Value="True">
+                                    <core:ChangePropertyAction
+                                        PropertyName="Visibility"
+                                        TargetObject="{Binding ElementName=SidebarPreview}"
+                                        Value="Visible" />
+                                </core:DataTriggerBehavior>
+                                <core:DataTriggerBehavior Binding="{Binding IsSidebarOpen, ElementName=TitleBar}" Value="False">
+                                    <core:ChangePropertyAction
+                                        PropertyName="Visibility"
+                                        TargetObject="{Binding ElementName=SidebarPreview}"
+                                        Value="Collapsed" />
+                                </core:DataTriggerBehavior>
+                            </i:Interaction.Behaviors>
+                            <StackPanel Spacing="8">
+                                <TextBlock FontWeight="SemiBold" Text="Navigation" />
+                                <TextBlock Text="Home" />
+                                <TextBlock Text="Projects" />
+                                <TextBlock Text="Settings" />
+                            </StackPanel>
+                        </Border>
+                        <Border
+                            Grid.Column="2"
+                            Padding="24"
+                            Background="#FFF9FAFB"
+                            CornerRadius="8">
+                            <StackPanel Spacing="6">
+                                <TextBlock
+                                    x:Name="SampleTitle"
+                                    FontSize="22"
+                                    FontWeight="SemiBold" />
+                                <TextBlock
+                                    x:Name="SampleDescription"
+                                    Margin="0,0,0,12"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    x:Name="TabPageTitle"
+                                    FontSize="18"
+                                    FontWeight="SemiBold" />
+                                <TextBlock
+                                    x:Name="TabPageDescription"
+                                    Margin="0,0,0,12"
+                                    TextWrapping="Wrap" />
+                                <TextBlock FontWeight="SemiBold" Text="Content area" />
+                                <TextBlock Text="Resize the window to see the centered field compact and the title bar actions move into overflow." TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+                <TextBlock Text="Development tip: run the gallery under the Visual Studio debugger, edit XAML with Hot Reload, and inspect the live visual tree and properties while the window is running." TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Window>

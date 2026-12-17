@@ -137,16 +137,25 @@ public partial class FluentTitleBar : Control
         nameof(CenterMaxWidth), typeof(double), typeof(FluentTitleBar), new PropertyMetadata(600d, OnCenterWidthSettingsChanged));
 
     public static readonly DependencyProperty ActiveCaptionBackgroundColorProperty = DependencyProperty.Register(
-        nameof(ActiveCaptionBackgroundColor), typeof(Color), typeof(FluentTitleBar), new PropertyMetadata(default(Color)));
+        nameof(ActiveCaptionBackgroundColor), typeof(Color), typeof(FluentTitleBar), new PropertyMetadata(default(Color), OnCaptionColorChanged));
 
     public static readonly DependencyProperty ActiveCaptionForegroundColorProperty = DependencyProperty.Register(
-        nameof(ActiveCaptionForegroundColor), typeof(Color), typeof(FluentTitleBar), new PropertyMetadata(default(Color)));
+        nameof(ActiveCaptionForegroundColor), typeof(Color), typeof(FluentTitleBar), new PropertyMetadata(default(Color), OnCaptionColorChanged));
 
     public static readonly DependencyProperty InactiveCaptionBackgroundColorProperty = DependencyProperty.Register(
-        nameof(InactiveCaptionBackgroundColor), typeof(Color), typeof(FluentTitleBar), new PropertyMetadata(default(Color)));
+        nameof(InactiveCaptionBackgroundColor), typeof(Color), typeof(FluentTitleBar), new PropertyMetadata(default(Color), OnCaptionColorChanged));
 
     public static readonly DependencyProperty InactiveCaptionForegroundColorProperty = DependencyProperty.Register(
-        nameof(InactiveCaptionForegroundColor), typeof(Color), typeof(FluentTitleBar), new PropertyMetadata(default(Color)));
+        nameof(InactiveCaptionForegroundColor), typeof(Color), typeof(FluentTitleBar), new PropertyMetadata(default(Color), OnCaptionColorChanged));
+
+    /// <summary>Refreshes the native caption after a caption color changes.</summary>
+    private static void OnCaptionColorChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (sender is FluentTitleBar titleBar)
+        {
+            titleBar.ApplyCaptionColors();
+        }
+    }
 
     /// <summary>Initializes a new title bar.</summary>
     public FluentTitleBar()
