@@ -1,0 +1,5 @@
+<Window x:Class="FluentX.TitleBar.Wpf.Gallery.MainWindow" Title="FluentX.TitleBar WPF gallery" Width="1000" Height="700" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid>
+    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="FluentX.TitleBar WPF gallery" />
+  </Grid>
+</Window>

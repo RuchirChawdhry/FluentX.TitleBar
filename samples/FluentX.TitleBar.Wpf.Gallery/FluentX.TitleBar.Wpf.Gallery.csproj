@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>FluentX.TitleBar.Wpf.Gallery</RootNamespace>
+    <AssemblyName>FluentX.TitleBar.Wpf.Gallery</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/FluentX.TitleBar.Wpf/FluentX.TitleBar.Wpf.csproj" />
+  </ItemGroup>
+</Project>
