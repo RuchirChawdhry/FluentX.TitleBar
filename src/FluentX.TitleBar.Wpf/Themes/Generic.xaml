@@ -1,10 +1,13 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="clr-namespace:FluentX.TitleBar.Wpf">
+    xmlns:local="clr-namespace:FluentX.TitleBar.Wpf"
+    xmlns:converters="clr-namespace:FluentX.TitleBar.Wpf.Converters">
   <ResourceDictionary.MergedDictionaries>
     <ResourceDictionary Source="/FluentX.TitleBar.Wpf;component/Themes/FluentXTitleBar.xaml" />
   </ResourceDictionary.MergedDictionaries>
+
+  <converters:NullToVisibilityConverter x:Key="FluentXTitleBar.NullToVisibilityConverter" />
 
   <Style TargetType="{x:Type local:FluentTitleBar}">
     <Setter Property="Height" Value="{StaticResource FluentXTitleBar.Height}" />
@@ -31,12 +34,70 @@
                 Margin="{StaticResource FluentXTitleBar.HorizontalPadding}"
                 Orientation="Horizontal"
                 VerticalAlignment="Center">
-              <ContentPresenter
-                  x:Name="PART_AppContent"
+              <Button
+                  x:Name="PART_AppMenuButton"
+                  Height="{StaticResource FluentXTitleBar.ButtonSize}"
                   Margin="4,0"
-                  Content="{TemplateBinding AppContent}"
-                  VerticalAlignment="Center"
-                  Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
+                  Padding="6,0"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  AutomationProperties.Name="Application menu"
+                  Command="{TemplateBinding AppMenuCommand}"
+                  ToolTip="Application menu">
+                <Button.Style>
+                  <Style TargetType="{x:Type Button}" BasedOn="{StaticResource FluentXTitleBar.CaptionButtonStyle}">
+                    <Setter Property="Width" Value="Auto" />
+                    <Setter Property="Height" Value="{StaticResource FluentXTitleBar.ButtonSize}" />
+                    <Setter Property="Padding" Value="6,0" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding AppMenuCommand, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Null}">
+                        <Setter Property="IsEnabled" Value="False" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Button.Style>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Grid x:Name="PART_AppIconHost" Grid.Column="0" VerticalAlignment="Center"
+                        Visibility="{Binding AppContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}, ConverterParameter=Invert}">
+                    <Grid x:Name="PART_DefaultAppIcon" Width="16" Height="16" Visibility="Collapsed">
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="7" />
+                        <RowDefinition Height="2" />
+                        <RowDefinition Height="7" />
+                      </Grid.RowDefinitions>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="7" />
+                        <ColumnDefinition Width="2" />
+                        <ColumnDefinition Width="7" />
+                      </Grid.ColumnDefinitions>
+                      <Rectangle Grid.Row="0" Grid.Column="0" Fill="{TemplateBinding Foreground}" />
+                      <Rectangle Grid.Row="0" Grid.Column="2" Fill="{TemplateBinding Foreground}" />
+                      <Rectangle Grid.Row="2" Grid.Column="0" Fill="{TemplateBinding Foreground}" />
+                      <Rectangle Grid.Row="2" Grid.Column="2" Fill="{TemplateBinding Foreground}" />
+                    </Grid>
+                    <Image x:Name="PART_CustomIcon" Width="16" Height="16" Source="{TemplateBinding IconSource}" VerticalAlignment="Center" />
+                  </Grid>
+                  <ContentPresenter
+                      x:Name="PART_AppContent"
+                      Grid.Column="0"
+                      Content="{TemplateBinding AppContent}"
+                      VerticalAlignment="Center"
+                      Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
+                  <TextBlock
+                      x:Name="PART_AppMenuChevron"
+                      Grid.Column="1"
+                      Margin="4,0,0,0"
+                      FontFamily="Segoe MDL2 Assets"
+                      FontSize="10"
+                      Text="&#xE70D;"
+                      VerticalAlignment="Center"
+                      Visibility="{Binding AppMenuCommand, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+                </Grid>
+              </Button>
               <TextBlock
                   x:Name="PART_Title"
                   Text="{TemplateBinding Title}"
@@ -175,6 +236,16 @@
 
           </Grid>
           <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding IconSource, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Null}">
+              <Setter TargetName="PART_DefaultAppIcon" Property="Visibility" Value="Visible" />
+              <Setter TargetName="PART_CustomIcon" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding AppContent, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Null}">
+              <Setter TargetName="PART_AppContent" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding AppMenuCommand, RelativeSource={RelativeSource TemplatedParent}}" Value="{x:Null}">
+              <Setter TargetName="PART_AppMenuButton" Property="IsEnabled" Value="False" />
+            </DataTrigger>
             <Trigger Property="ShowSidebarToggle" Value="True">
               <Setter TargetName="PART_SidebarToggle" Property="Visibility" Value="Visible" />
             </Trigger>

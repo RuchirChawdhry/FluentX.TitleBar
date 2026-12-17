@@ -39,12 +39,63 @@
                 Grid.Column="0"
                 Orientation="Horizontal"
                 VerticalAlignment="Center">
-              <ContentPresenter
-                  x:Name="PART_AppContent"
+              <Button
+                  x:Name="PART_AppMenuButton"
+                  Height="{StaticResource FluentXTitleBar.ButtonSize}"
                   Margin="4,0"
-                  Content="{TemplateBinding AppContent}"
-                  VerticalAlignment="Center"
-                  Visibility="{Binding AppContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+                  Padding="6,0"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  AutomationProperties.Name="Application menu"
+                  Command="{TemplateBinding AppMenuCommand}"
+                  ToolTipService.ToolTip="Application menu">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Grid Grid.Column="0" VerticalAlignment="Center"
+                        Visibility="{Binding AppContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}, ConverterParameter=Invert}">
+                    <Grid Width="16" Height="16" VerticalAlignment="Center"
+                          Visibility="{Binding IconSource, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}, ConverterParameter=Invert}">
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="7" />
+                        <RowDefinition Height="2" />
+                        <RowDefinition Height="7" />
+                      </Grid.RowDefinitions>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="7" />
+                        <ColumnDefinition Width="2" />
+                        <ColumnDefinition Width="7" />
+                      </Grid.ColumnDefinitions>
+                      <Rectangle Grid.Row="0" Grid.Column="0" Fill="{TemplateBinding Foreground}" />
+                      <Rectangle Grid.Row="0" Grid.Column="2" Fill="{TemplateBinding Foreground}" />
+                      <Rectangle Grid.Row="2" Grid.Column="0" Fill="{TemplateBinding Foreground}" />
+                      <Rectangle Grid.Row="2" Grid.Column="2" Fill="{TemplateBinding Foreground}" />
+                    </Grid>
+                    <IconSourceElement
+                        Width="16"
+                        Height="16"
+                        VerticalAlignment="Center"
+                        IconSource="{TemplateBinding IconSource}"
+                        Visibility="{Binding IconSource, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+                  </Grid>
+                  <ContentPresenter
+                      x:Name="PART_AppContent"
+                      Grid.Column="0"
+                      Content="{TemplateBinding AppContent}"
+                      VerticalAlignment="Center"
+                      Visibility="{Binding AppContent, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+                  <TextBlock
+                      Grid.Column="1"
+                      Margin="4,0,0,0"
+                      FontFamily="Segoe MDL2 Assets"
+                      FontSize="10"
+                      Text="&#xE70D;"
+                      VerticalAlignment="Center"
+                      Visibility="{Binding AppMenuCommand, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+                </Grid>
+              </Button>
               <TextBlock
                   x:Name="PART_Title"
                   Text="{TemplateBinding Title}"

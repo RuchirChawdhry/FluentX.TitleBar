@@ -29,6 +29,12 @@ public partial class FluentTitleBar : Control
     public static readonly DependencyProperty AppContentProperty = DependencyProperty.Register(
         nameof(AppContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null));
 
+    public static readonly DependencyProperty IconSourceProperty = DependencyProperty.Register(
+        nameof(IconSource), typeof(Microsoft.UI.Xaml.Controls.IconSource), typeof(FluentTitleBar), new PropertyMetadata(null));
+
+    public static readonly DependencyProperty AppMenuCommandProperty = DependencyProperty.Register(
+        nameof(AppMenuCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null));
+
     public static readonly DependencyProperty NavigationContentProperty = DependencyProperty.Register(
         nameof(NavigationContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null));
 
@@ -60,7 +66,7 @@ public partial class FluentTitleBar : Control
         nameof(ShowSettings), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true));
 
     public static readonly DependencyProperty WindowMenuCommandProperty = DependencyProperty.Register(
-        nameof(WindowMenuCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null));
+        nameof(WindowMenuCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null, OnWindowMenuCommandChanged));
 
     public static readonly DependencyProperty SidebarToggleCommandProperty = DependencyProperty.Register(
         nameof(SidebarToggleCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null));
@@ -101,6 +107,16 @@ public partial class FluentTitleBar : Control
     /// <summary>Gets or sets content displayed beside the application emblem.</summary>
     public object? AppContent { get => GetValue(AppContentProperty); set => SetValue(AppContentProperty, value); }
 
+    /// <summary>Gets or sets the application emblem icon.</summary>
+    public Microsoft.UI.Xaml.Controls.IconSource? IconSource
+    {
+        get => (Microsoft.UI.Xaml.Controls.IconSource?)GetValue(IconSourceProperty);
+        set => SetValue(IconSourceProperty, value);
+    }
+
+    /// <summary>Gets or sets the command opened by the application menu button.</summary>
+    public ICommand? AppMenuCommand { get => (ICommand?)GetValue(AppMenuCommandProperty); set => SetValue(AppMenuCommandProperty, value); }
+
     /// <summary>Gets or sets content displayed in the navigation slot.</summary>
     public object? NavigationContent { get => GetValue(NavigationContentProperty); set => SetValue(NavigationContentProperty, value); }
 
@@ -133,6 +149,15 @@ public partial class FluentTitleBar : Control
 
     /// <summary>Gets or sets the command for the application menu button.</summary>
     public ICommand? WindowMenuCommand { get => (ICommand?)GetValue(WindowMenuCommandProperty); set => SetValue(WindowMenuCommandProperty, value); }
+
+    /// <summary>Maps the legacy menu command to the application menu command when no replacement is set.</summary>
+    private static void OnWindowMenuCommandChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (sender.GetValue(AppMenuCommandProperty) is null)
+        {
+            sender.SetValue(AppMenuCommandProperty, args.NewValue);
+        }
+    }
 
     /// <summary>Gets or sets the command for the sidebar toggle.</summary>
     public ICommand? SidebarToggleCommand { get => (ICommand?)GetValue(SidebarToggleCommandProperty); set => SetValue(SidebarToggleCommandProperty, value); }
@@ -340,6 +365,7 @@ public partial class FluentTitleBar : Control
 
         FrameworkElement?[] interactiveParts =
         [
+            GetTemplateChild("PART_AppMenuButton") as FrameworkElement,
             GetTemplateChild("PART_AppContent") as FrameworkElement,
             GetTemplateChild("PART_Title") as FrameworkElement,
             GetTemplateChild("PART_SidebarToggle") as FrameworkElement,
