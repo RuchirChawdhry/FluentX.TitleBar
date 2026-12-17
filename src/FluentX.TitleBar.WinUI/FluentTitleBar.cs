@@ -24,6 +24,9 @@ public partial class FluentTitleBar : Control
     private FrameworkElement[] _interactiveParts = [];
     private Button? _sidebarToggleButton;
     private TextBlock? _sidebarToggleGlyph;
+    private FrameworkElement? _quickActionsContainer;
+    private ContentPresenter? _quickActionsContentPresenter;
+    private Button? _quickActionsButton;
 
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
         nameof(Title), typeof(string), typeof(FluentTitleBar), new PropertyMetadata(string.Empty));
@@ -50,7 +53,10 @@ public partial class FluentTitleBar : Control
         nameof(ActionsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null));
 
     public static readonly DependencyProperty QuickActionsContentProperty = DependencyProperty.Register(
-        nameof(QuickActionsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null));
+        nameof(QuickActionsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null, OnQuickActionsSlotChanged));
+
+    public static readonly DependencyProperty QuickActionsIconProperty = DependencyProperty.Register(
+        nameof(QuickActionsIcon), typeof(Microsoft.UI.Xaml.Controls.IconSource), typeof(FluentTitleBar), new PropertyMetadata(null));
 
     public static readonly DependencyProperty SettingsContentProperty = DependencyProperty.Register(
         nameof(SettingsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null));
@@ -62,7 +68,7 @@ public partial class FluentTitleBar : Control
         nameof(IsSidebarOpen), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(false, OnIsSidebarOpenChanged));
 
     public static readonly DependencyProperty ShowQuickActionsProperty = DependencyProperty.Register(
-        nameof(ShowQuickActions), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true));
+        nameof(ShowQuickActions), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true, OnQuickActionsSlotChanged));
 
     public static readonly DependencyProperty ShowSettingsProperty = DependencyProperty.Register(
         nameof(ShowSettings), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true));
@@ -74,7 +80,7 @@ public partial class FluentTitleBar : Control
         nameof(SidebarToggleCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null));
 
     public static readonly DependencyProperty QuickActionsCommandProperty = DependencyProperty.Register(
-        nameof(QuickActionsCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null));
+        nameof(QuickActionsCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null, OnQuickActionsSlotChanged));
 
     public static readonly DependencyProperty SettingsCommandProperty = DependencyProperty.Register(
         nameof(SettingsCommand), typeof(ICommand), typeof(FluentTitleBar), new PropertyMetadata(null));
@@ -134,6 +140,13 @@ public partial class FluentTitleBar : Control
     /// <summary>Gets or sets content displayed in the Quick Actions slot.</summary>
     public object? QuickActionsContent { get => GetValue(QuickActionsContentProperty); set => SetValue(QuickActionsContentProperty, value); }
 
+    /// <summary>Gets or sets the icon shown by the Quick Actions command button.</summary>
+    public Microsoft.UI.Xaml.Controls.IconSource? QuickActionsIcon
+    {
+        get => (Microsoft.UI.Xaml.Controls.IconSource?)GetValue(QuickActionsIconProperty);
+        set => SetValue(QuickActionsIconProperty, value);
+    }
+
     /// <summary>Gets or sets content displayed in the Settings slot.</summary>
     public object? SettingsContent { get => GetValue(SettingsContentProperty); set => SetValue(SettingsContentProperty, value); }
 
@@ -174,6 +187,14 @@ public partial class FluentTitleBar : Control
 
     /// <summary>Gets or sets the command for Quick Actions.</summary>
     public ICommand? QuickActionsCommand { get => (ICommand?)GetValue(QuickActionsCommandProperty); set => SetValue(QuickActionsCommandProperty, value); }
+
+    private static void OnQuickActionsSlotChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (sender is FluentTitleBar titleBar)
+        {
+            titleBar.UpdateQuickActionsPresentation();
+        }
+    }
 
     /// <summary>Gets or sets the command for Settings.</summary>
     public ICommand? SettingsCommand { get => (ICommand?)GetValue(SettingsCommandProperty); set => SetValue(SettingsCommandProperty, value); }
@@ -380,12 +401,16 @@ public partial class FluentTitleBar : Control
 
         _sidebarToggleButton = GetTemplateChild("PART_SidebarToggle") as Button;
         _sidebarToggleGlyph = GetTemplateChild("PART_SidebarToggleGlyph") as TextBlock;
+        _quickActionsContainer = GetTemplateChild("PART_QuickActionsContainer") as FrameworkElement;
+        _quickActionsContentPresenter = GetTemplateChild("PART_QuickActionsContent") as ContentPresenter;
+        _quickActionsButton = GetTemplateChild("PART_QuickActionsButton") as Button;
         if (_sidebarToggleButton is { } sidebarToggle)
         {
             sidebarToggle.Click += OnSidebarToggleClick;
         }
 
         UpdateSidebarTogglePresentation();
+        UpdateQuickActionsPresentation();
 
         FrameworkElement?[] interactiveParts =
         [
@@ -398,6 +423,7 @@ public partial class FluentTitleBar : Control
             GetTemplateChild("PART_CenterContent") as FrameworkElement,
             GetTemplateChild("PART_ActionsContent") as FrameworkElement,
             GetTemplateChild("PART_QuickActionsContent") as FrameworkElement,
+            GetTemplateChild("PART_QuickActionsButton") as FrameworkElement,
             GetTemplateChild("PART_SettingsContent") as FrameworkElement,
         ];
         _interactiveParts = interactiveParts.OfType<FrameworkElement>().ToArray();
@@ -421,6 +447,26 @@ public partial class FluentTitleBar : Control
             var label = isOpen ? "Close navigation pane" : "Open navigation pane";
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, label);
             ToolTipService.SetToolTip(button, label);
+        }
+    }
+
+    private void UpdateQuickActionsPresentation()
+    {
+        var showContent = ShowQuickActions && QuickActionsContent is not null;
+        var showButton = ShowQuickActions && QuickActionsContent is null && QuickActionsCommand is not null;
+        if (_quickActionsContainer is { } container)
+        {
+            container.Visibility = showContent || showButton ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (_quickActionsContentPresenter is { } contentPresenter)
+        {
+            contentPresenter.Visibility = showContent ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (_quickActionsButton is { } button)
+        {
+            button.Visibility = showButton ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 

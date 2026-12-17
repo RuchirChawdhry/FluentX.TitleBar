@@ -154,12 +154,41 @@
                   Content="{TemplateBinding ActionsContent}"
                   VerticalAlignment="Center"
                   Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
-              <ContentPresenter
-                  x:Name="PART_QuickActionsContent"
+              <StackPanel
+                  x:Name="PART_QuickActionsContainer"
                   Margin="4,0"
-                  Content="{TemplateBinding QuickActionsContent}"
-                  VerticalAlignment="Center"
-                  Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
+                  Orientation="Horizontal"
+                  VerticalAlignment="Center">
+                <ContentPresenter
+                    x:Name="PART_QuickActionsContent"
+                    Content="{TemplateBinding QuickActionsContent}"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}"
+                    Visibility="Collapsed" />
+                <Button
+                    x:Name="PART_QuickActionsButton"
+                    Command="{TemplateBinding QuickActionsCommand}"
+                    ToolTip="Quick Actions"
+                    Visibility="Collapsed">
+                  <Button.Style>
+                    <Style TargetType="{x:Type Button}" BasedOn="{StaticResource FluentXTitleBar.CaptionButtonStyle}">
+                      <Setter Property="Width" Value="{StaticResource FluentXTitleBar.ButtonSize}" />
+                      <Setter Property="Height" Value="{StaticResource FluentXTitleBar.ButtonSize}" />
+                      <Setter Property="AutomationProperties.Name" Value="Quick Actions" />
+                    </Style>
+                  </Button.Style>
+                  <Grid Width="16" Height="16" VerticalAlignment="Center">
+                    <TextBlock
+                        FontFamily="Segoe MDL2 Assets"
+                        FontSize="16"
+                        Text="&#xE945;"
+                        Visibility="{Binding QuickActionsIcon, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}, ConverterParameter=Invert}" />
+                    <Image
+                        Source="{TemplateBinding QuickActionsIcon}"
+                        Visibility="{Binding QuickActionsIcon, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource FluentXTitleBar.NullToVisibilityConverter}}" />
+                  </Grid>
+                </Button>
+              </StackPanel>
               <ContentPresenter
                   x:Name="PART_SettingsContent"
                   Margin="4,0"
