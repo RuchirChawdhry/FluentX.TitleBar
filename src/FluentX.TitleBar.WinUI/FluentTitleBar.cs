@@ -33,8 +33,17 @@ public partial class FluentTitleBar : Control
     private FrameworkElement? _layoutRoot;
     private FrameworkElement? _leftContent;
     private FrameworkElement? _rightContent;
+    private FrameworkElement? _optionalNavigation;
+    private ScrollViewer? _tabsViewport;
+    private ContentPresenter? _actionsContentPresenter;
+    private Button? _actionsOverflowButton;
+    private Flyout? _actionsOverflowFlyout;
+    private ContentPresenter? _actionsOverflowContentPresenter;
     private FrameworkElement? _centerContentPresenter;
+    private FrameworkElement? _compactCenterContentPresenter;
     private Microsoft.UI.Xaml.Media.TranslateTransform? _centerOffsetTransform;
+    private Microsoft.UI.Xaml.Media.TranslateTransform? _compactCenterOffsetTransform;
+    private bool _isCompactLayout;
 
     public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
         nameof(Title), typeof(string), typeof(FluentTitleBar), new PropertyMetadata(string.Empty));
@@ -52,13 +61,19 @@ public partial class FluentTitleBar : Control
         nameof(NavigationContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null));
 
     public static readonly DependencyProperty TabsContentProperty = DependencyProperty.Register(
-        nameof(TabsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null));
+        nameof(TabsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null, OnAdaptiveContentChanged));
 
     public static readonly DependencyProperty CenterContentProperty = DependencyProperty.Register(
-        nameof(CenterContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null));
+        nameof(CenterContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null, OnAdaptiveContentChanged));
+
+    public static readonly DependencyProperty CompactCenterContentProperty = DependencyProperty.Register(
+        nameof(CompactCenterContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null, OnAdaptiveContentChanged));
+
+    public static readonly DependencyProperty ShowCenterContentProperty = DependencyProperty.Register(
+        nameof(ShowCenterContent), typeof(bool), typeof(FluentTitleBar), new PropertyMetadata(true, OnAdaptiveContentChanged));
 
     public static readonly DependencyProperty ActionsContentProperty = DependencyProperty.Register(
-        nameof(ActionsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null));
+        nameof(ActionsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null, OnAdaptiveContentChanged));
 
     public static readonly DependencyProperty QuickActionsContentProperty = DependencyProperty.Register(
         nameof(QuickActionsContent), typeof(object), typeof(FluentTitleBar), new PropertyMetadata(null, OnQuickActionsSlotChanged));
@@ -145,6 +160,12 @@ public partial class FluentTitleBar : Control
     /// <summary>Gets or sets content displayed in the centered command field.</summary>
     public object? CenterContent { get => GetValue(CenterContentProperty); set => SetValue(CenterContentProperty, value); }
 
+    /// <summary>Gets or sets the compact content displayed in place of <see cref="CenterContent"/> in a narrow window.</summary>
+    public object? CompactCenterContent { get => GetValue(CompactCenterContentProperty); set => SetValue(CompactCenterContentProperty, value); }
+
+    /// <summary>Gets or sets whether centered content is shown.</summary>
+    public bool ShowCenterContent { get => (bool)GetValue(ShowCenterContentProperty); set => SetValue(ShowCenterContentProperty, value); }
+
     /// <summary>Gets or sets additional command content.</summary>
     public object? ActionsContent { get => GetValue(ActionsContentProperty); set => SetValue(ActionsContentProperty, value); }
 
@@ -220,6 +241,15 @@ public partial class FluentTitleBar : Control
         if (sender is FluentTitleBar titleBar)
         {
             titleBar.UpdateCenterWidth();
+        }
+    }
+
+    /// <summary>Refreshes adaptive slots when their public content changes.</summary>
+    private static void OnAdaptiveContentChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
+    {
+        if (sender is FluentTitleBar titleBar)
+        {
+            titleBar.UpdateAdaptiveLayout();
         }
     }
 
@@ -437,8 +467,16 @@ public partial class FluentTitleBar : Control
         _layoutRoot = GetTemplateChild("PART_Root") as FrameworkElement;
         _leftContent = GetTemplateChild("PART_LeftContent") as FrameworkElement;
         _rightContent = GetTemplateChild("PART_RightContent") as FrameworkElement;
+        _optionalNavigation = GetTemplateChild("PART_OptionalNavigation") as FrameworkElement;
+        _tabsViewport = GetTemplateChild("PART_TabsViewport") as ScrollViewer;
+        _actionsContentPresenter = GetTemplateChild("PART_ActionsContent") as ContentPresenter;
+        _actionsOverflowButton = GetTemplateChild("PART_ActionsOverflowButton") as Button;
+        _actionsOverflowFlyout = _actionsOverflowButton?.Flyout as Flyout;
+        _actionsOverflowContentPresenter = _actionsOverflowFlyout?.Content as ContentPresenter;
         _centerContentPresenter = GetTemplateChild("PART_CenterContent") as FrameworkElement;
+        _compactCenterContentPresenter = GetTemplateChild("PART_CompactCenterContent") as FrameworkElement;
         _centerOffsetTransform = _centerContentPresenter?.RenderTransform as Microsoft.UI.Xaml.Media.TranslateTransform;
+        _compactCenterOffsetTransform = _compactCenterContentPresenter?.RenderTransform as Microsoft.UI.Xaml.Media.TranslateTransform;
         if (_sidebarToggleButton is { } sidebarToggle)
         {
             sidebarToggle.Click += OnSidebarToggleClick;
@@ -447,7 +485,7 @@ public partial class FluentTitleBar : Control
         UpdateSidebarTogglePresentation();
         UpdateQuickActionsPresentation();
         UpdateSettingsPresentation();
-        UpdateCenterWidth();
+        UpdateAdaptiveLayout();
 
         FrameworkElement?[] interactiveParts =
         [
@@ -456,9 +494,11 @@ public partial class FluentTitleBar : Control
             GetTemplateChild("PART_Title") as FrameworkElement,
             GetTemplateChild("PART_SidebarToggle") as FrameworkElement,
             GetTemplateChild("PART_NavigationContent") as FrameworkElement,
-            GetTemplateChild("PART_TabsContent") as FrameworkElement,
+            GetTemplateChild("PART_TabsViewport") as FrameworkElement,
             GetTemplateChild("PART_CenterContent") as FrameworkElement,
+            GetTemplateChild("PART_CompactCenterContent") as FrameworkElement,
             GetTemplateChild("PART_ActionsContent") as FrameworkElement,
+            GetTemplateChild("PART_ActionsOverflowButton") as FrameworkElement,
             GetTemplateChild("PART_QuickActionsContent") as FrameworkElement,
             GetTemplateChild("PART_QuickActionsButton") as FrameworkElement,
             GetTemplateChild("PART_SettingsContent") as FrameworkElement,
@@ -528,6 +568,7 @@ public partial class FluentTitleBar : Control
         }
     }
 
+    /// <summary>Refreshes window regions and adaptive layout after XAML layout.</summary>
     private void OnLayoutUpdated(object? sender, object args)
     {
         if (_attachedWindow is { } window)
@@ -535,14 +576,118 @@ public partial class FluentTitleBar : Control
             SynchronizeXamlRoot(window);
         }
 
-        UpdateCenterWidth();
+        UpdateAdaptiveLayout();
         UpdateInteractiveRegions();
     }
 
+    /// <summary>Applies width-based navigation, tab, action, and center-content changes.</summary>
+    private void UpdateAdaptiveLayout()
+    {
+        var root = _layoutRoot;
+        if (root is null || !double.IsFinite(root.ActualWidth) || root.ActualWidth <= 0)
+        {
+            return;
+        }
+
+        var leftPadding = root is Border border && double.IsFinite(border.Padding.Left)
+            ? Math.Max(0d, border.Padding.Left)
+            : 0d;
+        var rightPadding = root is Border rightBorder && double.IsFinite(rightBorder.Padding.Right)
+            ? Math.Max(0d, rightBorder.Padding.Right)
+            : 0d;
+        var availableWidth = Math.Max(0d, root.ActualWidth - leftPadding - rightPadding);
+        _isCompactLayout = availableWidth < 880d && CompactCenterContent is not null;
+
+        if (_optionalNavigation is { } optionalNavigation)
+        {
+            optionalNavigation.Visibility = availableWidth < 700d ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        if (_tabsViewport is { } tabsViewport)
+        {
+            var maxWidth = Math.Min(480d, availableWidth * 0.2d);
+            if (Math.Abs(tabsViewport.MaxWidth - maxWidth) > 0.1d)
+            {
+                tabsViewport.MaxWidth = maxWidth;
+            }
+        }
+
+        var overflowActions = availableWidth < 1280d && ActionsContent is not null;
+        if (overflowActions)
+        {
+            if (_actionsContentPresenter is { } actionsContentPresenter)
+            {
+                if (actionsContentPresenter.Content is not null)
+                {
+                    actionsContentPresenter.Content = null;
+                }
+            }
+
+            if (_actionsOverflowContentPresenter is { } actionsOverflowContentPresenter &&
+                !ReferenceEquals(actionsOverflowContentPresenter.Content, ActionsContent))
+            {
+                actionsOverflowContentPresenter.Content = ActionsContent;
+            }
+        }
+        else
+        {
+            if (_actionsOverflowContentPresenter is { } actionsOverflowContentPresenter &&
+                actionsOverflowContentPresenter.Content is not null)
+            {
+                actionsOverflowContentPresenter.Content = null;
+            }
+
+            if (_actionsContentPresenter is { } actionsContentPresenter &&
+                !ReferenceEquals(actionsContentPresenter.Content, ActionsContent))
+            {
+                actionsContentPresenter.Content = ActionsContent;
+            }
+        }
+
+        if (_actionsOverflowButton is { } actionsOverflowButton)
+        {
+            var visibility = overflowActions ? Visibility.Visible : Visibility.Collapsed;
+            if (actionsOverflowButton.Visibility != visibility)
+            {
+                actionsOverflowButton.Visibility = visibility;
+            }
+        }
+
+        if (_centerContentPresenter is { } centerContentPresenter)
+        {
+            var visibility = ShowCenterContent && !_isCompactLayout && CenterContent is not null
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            if (centerContentPresenter.Visibility != visibility)
+            {
+                centerContentPresenter.Visibility = visibility;
+            }
+        }
+
+        if (_compactCenterContentPresenter is { } compactCenterContentPresenter)
+        {
+            var visibility = ShowCenterContent && _isCompactLayout
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+            if (compactCenterContentPresenter.Visibility != visibility)
+            {
+                compactCenterContentPresenter.Visibility = visibility;
+            }
+        }
+
+        UpdateCenterWidth();
+    }
+
+    /// <summary>Clamps centered content to the space left between both sides.</summary>
     private void UpdateCenterWidth()
     {
-        if (_layoutRoot is not { } root || !double.IsFinite(root.ActualWidth) || root.ActualWidth <= 0 ||
-            _centerContentPresenter is not { } center)
+        if (_layoutRoot is not { } root || !double.IsFinite(root.ActualWidth) || root.ActualWidth <= 0)
+        {
+            return;
+        }
+
+        var center = _isCompactLayout ? _compactCenterContentPresenter : _centerContentPresenter;
+        if (center is null)
         {
             return;
         }
@@ -562,7 +707,8 @@ public partial class FluentTitleBar : Control
         var availableWidth = Math.Max(0d, root.ActualWidth - horizontalPadding - 2d * widestNeighbor);
         var centerWidth = Math.Min(preferredWidth, availableWidth);
 
-        if (root is Border && _centerOffsetTransform is { } offsetTransform)
+        var offsetTransform = _isCompactLayout ? _compactCenterOffsetTransform : _centerOffsetTransform;
+        if (root is Border && offsetTransform is not null)
         {
             offsetTransform.X = (rightPadding - leftPadding) / 2d;
         }
@@ -667,6 +813,18 @@ public partial class FluentTitleBar : Control
 
             var transform = part.TransformToVisual(null);
             var bounds = transform.TransformBounds(new Rect(0, 0, part.ActualWidth, part.ActualHeight));
+            if (TryCreateRegion(bounds, scale, out var region))
+            {
+                regions.Add(region);
+            }
+        }
+
+        if (_actionsOverflowFlyout is { IsOpen: true } &&
+            _actionsOverflowContentPresenter is { } overflowContent &&
+            overflowContent.XamlRoot == root && overflowContent.ActualWidth > 0 && overflowContent.ActualHeight > 0)
+        {
+            var transform = overflowContent.TransformToVisual(null);
+            var bounds = transform.TransformBounds(new Rect(0, 0, overflowContent.ActualWidth, overflowContent.ActualHeight));
             if (TryCreateRegion(bounds, scale, out var region))
             {
                 regions.Add(region);

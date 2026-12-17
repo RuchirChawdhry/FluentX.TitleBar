@@ -28,14 +28,20 @@
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <StackPanel
+            <Grid
                 x:Name="PART_LeftContent"
                 Grid.Column="0"
                 Margin="{StaticResource FluentXTitleBar.HorizontalPadding}"
-                Orientation="Horizontal"
                 VerticalAlignment="Center">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
               <Button
                   x:Name="PART_AppMenuButton"
+                  Grid.Column="0"
                   Height="{StaticResource FluentXTitleBar.ButtonSize}"
                   Margin="4,0"
                   Padding="6,0"
@@ -101,35 +107,46 @@
               <TextBlock
                   x:Name="PART_Title"
                   Text="{TemplateBinding Title}"
+                  Grid.Column="1"
+                  TextTrimming="CharacterEllipsis"
                   VerticalAlignment="Center" />
-              <Button
-                  x:Name="PART_SidebarToggle"
-                  Width="{StaticResource FluentXTitleBar.ButtonSize}"
-                  Height="{StaticResource FluentXTitleBar.ButtonSize}"
-                  Margin="4,0"
-                  Padding="0"
-                  AutomationProperties.Name="Open navigation pane"
-                  Command="{TemplateBinding SidebarToggleCommand}"
-                  ToolTip="Open navigation pane"
-                  Visibility="Collapsed">
-                <TextBlock
-                    x:Name="PART_SidebarToggleGlyph"
-                    FontFamily="Segoe MDL2 Assets"
-                    FontSize="16"
-                    Text="&#xE700;" />
-              </Button>
-              <ContentPresenter
-                  x:Name="PART_NavigationContent"
-                  Margin="4,0"
-                  Content="{TemplateBinding NavigationContent}"
-                  VerticalAlignment="Center"
-                  Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
-              <ContentPresenter
-                  x:Name="PART_TabsContent"
-                  Content="{TemplateBinding TabsContent}"
-                  VerticalAlignment="Center"
-                  Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
-            </StackPanel>
+              <StackPanel x:Name="PART_OptionalNavigation" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button
+                    x:Name="PART_SidebarToggle"
+                    Width="{StaticResource FluentXTitleBar.ButtonSize}"
+                    Height="{StaticResource FluentXTitleBar.ButtonSize}"
+                    Margin="4,0"
+                    Padding="0"
+                    AutomationProperties.Name="Open navigation pane"
+                    Command="{TemplateBinding SidebarToggleCommand}"
+                    ToolTip="Open navigation pane"
+                    Visibility="Collapsed">
+                  <TextBlock
+                      x:Name="PART_SidebarToggleGlyph"
+                      FontFamily="Segoe MDL2 Assets"
+                      FontSize="16"
+                      Text="&#xE700;" />
+                </Button>
+                <ContentPresenter
+                    x:Name="PART_NavigationContent"
+                    Margin="4,0"
+                    Content="{TemplateBinding NavigationContent}"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
+              </StackPanel>
+              <ScrollViewer
+                  x:Name="PART_TabsViewport"
+                  Grid.Column="3"
+                  HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Disabled"
+                  VerticalAlignment="Center">
+                <ContentPresenter
+                    x:Name="PART_TabsContent"
+                    Content="{TemplateBinding TabsContent}"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
+              </ScrollViewer>
+            </Grid>
 
             <ContentPresenter
                 x:Name="PART_CenterContent"
@@ -137,6 +154,15 @@
                 Content="{TemplateBinding CenterContent}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
+                Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
+
+            <ContentPresenter
+                x:Name="PART_CompactCenterContent"
+                Grid.Column="1"
+                Content="{TemplateBinding CompactCenterContent}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Visibility="Collapsed"
                 Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
 
             <StackPanel
@@ -149,9 +175,31 @@
               <ContentPresenter
                   x:Name="PART_ActionsContent"
                   Margin="4,0"
-                  Content="{TemplateBinding ActionsContent}"
                   VerticalAlignment="Center"
                   Style="{StaticResource FluentXTitleBar.EmptyContentPresenterStyle}" />
+              <Button
+                  x:Name="PART_ActionsOverflowButton"
+                  Margin="4,0"
+                  ToolTip="More actions"
+                  Visibility="Collapsed">
+                <Button.Style>
+                  <Style TargetType="{x:Type Button}" BasedOn="{StaticResource FluentXTitleBar.CaptionButtonStyle}">
+                    <Setter Property="Width" Value="{StaticResource FluentXTitleBar.ButtonSize}" />
+                    <Setter Property="Height" Value="{StaticResource FluentXTitleBar.ButtonSize}" />
+                    <Setter Property="AutomationProperties.Name" Value="More actions" />
+                  </Style>
+                </Button.Style>
+                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE712;" />
+              </Button>
+              <Popup
+                  x:Name="PART_ActionsOverflowPopup"
+                  AllowsTransparency="True"
+                  Placement="Bottom"
+                  StaysOpen="False">
+                <Border Padding="8" Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="1">
+                  <ContentPresenter x:Name="PART_ActionsOverflowContent" />
+                </Border>
+              </Popup>
               <StackPanel
                   x:Name="PART_QuickActionsContainer"
                   Margin="4,0"
