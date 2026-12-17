@@ -1,3 +1,37 @@
 # FluentX.TitleBar
 
-Windows title bar controls in two NuGet packages: `FluentX.TitleBar.WinUI` and `FluentX.TitleBar.Wpf`.
+**Put search, navigation, and actions in the title bar without rewriting the layout for every Windows app.**
+
+FluentX.TitleBar gives WPF and WinUI 3 apps the same XAML control with named places for the UI you already have. Put a repo picker in the center, tabs on the left, and project actions on the right. Start with the title alone and add content where it earns its space.
+
+## Pick your framework
+
+| If your app uses | Reference | XAML namespace |
+| --- | --- | --- |
+| WPF | [`FluentX.TitleBar.Wpf`](src/FluentX.TitleBar.Wpf/) | `clr-namespace:FluentX.TitleBar.Wpf;assembly=FluentX.TitleBar.Wpf` |
+| WinUI 3 | [`FluentX.TitleBar.WinUI`](src/FluentX.TitleBar.WinUI/) | `using:FluentX.TitleBar.WinUI` |
+
+You only need the library for your framework. Both target .NET 10 for Windows; the WinUI version uses the Windows App SDK.
+
+## Try it from source
+
+Add a project reference to the matching library. Declare its XAML namespace as `fx` on the containing element, then place the control at the top of your layout:
+
+```xml
+<fx:FluentTitleBar Title="Workspace" Height="48">
+    <fx:FluentTitleBar.CenterContent>
+        <TextBox AutomationProperties.Name="Search files" />
+    </fx:FluentTitleBar.CenterContent>
+    <fx:FluentTitleBar.ActionsContent>
+        <Button Content="New file" Command="{Binding NewFileCommand}" />
+    </fx:FluentTitleBar.ActionsContent>
+</fx:FluentTitleBar>
+```
+
+The example supplies the layout. Wire the search box and command to your app, or swap them for your own controls. Use `NavigationContent` and `TabsContent` for navigation, and `QuickActionsContent` and `SettingsContent` for secondary actions.
+
+**Window behavior stays with your app.** The control lays out content; it doesn't configure native caption buttons, drag regions, or window chrome. You can try it at the top of a normal window before opting into custom chrome.
+
+## License
+
+[MIT](LICENSE)
