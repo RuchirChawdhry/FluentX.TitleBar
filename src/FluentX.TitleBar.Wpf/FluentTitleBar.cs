@@ -17,6 +17,8 @@ public class FluentTitleBar : Control
 {
     private const int WmNcHitTest = 0x0084;
     private const int HtMaxButton = 9;
+    private const string StateTransitionDurationResourceKey = "FluentXTitleBar.StateTransitionDuration";
+    private static readonly TimeSpan StateTransitionDuration = TimeSpan.FromMilliseconds(120);
     private static readonly DependencyPropertyDescriptor? ResizeModeDescriptor =
         DependencyPropertyDescriptor.FromProperty(Window.ResizeModeProperty, typeof(Window));
 
@@ -55,6 +57,35 @@ public class FluentTitleBar : Control
 
     static FluentTitleBar() => DefaultStyleKeyProperty.OverrideMetadata(
         typeof(FluentTitleBar), new FrameworkPropertyMetadata(typeof(FluentTitleBar)));
+
+    /// <summary>Initializes the title bar's system-aware state transition resources.</summary>
+    public FluentTitleBar()
+    {
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+        UpdateStateTransitionDuration();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs args)
+    {
+        SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
+        UpdateStateTransitionDuration();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs args) =>
+        SystemParameters.StaticPropertyChanged -= OnSystemParametersChanged;
+
+    private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName is nameof(SystemParameters.ClientAreaAnimation))
+        {
+            UpdateStateTransitionDuration();
+        }
+    }
+
+    private void UpdateStateTransitionDuration() =>
+        Resources[StateTransitionDurationResourceKey] = new Duration(
+            SystemParameters.ClientAreaAnimation ? StateTransitionDuration : TimeSpan.Zero);
 
     private static readonly DependencyPropertyKey IsAttachedPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(IsAttached), typeof(bool), typeof(FluentTitleBar), new FrameworkPropertyMetadata(false));

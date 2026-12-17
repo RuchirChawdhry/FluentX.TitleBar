@@ -388,18 +388,47 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type Button}">
-          <Border Background="{TemplateBinding Background}">
+          <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1">
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualStateGroup.Transitions>
+                  <VisualTransition GeneratedDuration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
+                </VisualStateGroup.Transitions>
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="MouseOver">
+                  <Storyboard>
+                    <ColorAnimation
+                        Storyboard.TargetName="ButtonSurface"
+                        Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
+                        To="{StaticResource FluentXTitleBar.CaptionButtonHoverColor}"
+                        Duration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
+                  </Storyboard>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                  <Storyboard>
+                    <ColorAnimation
+                        Storyboard.TargetName="ButtonSurface"
+                        Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
+                        To="{StaticResource FluentXTitleBar.CaptionButtonPressedColor}"
+                        Duration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
+                  </Storyboard>
+                </VisualState>
+                <VisualState x:Name="Disabled">
+                  <Storyboard>
+                    <DoubleAnimation
+                        Storyboard.TargetName="ButtonSurface"
+                        Storyboard.TargetProperty="Opacity"
+                        To="0.45"
+                        Duration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
+                  </Storyboard>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter Property="Background" Value="{StaticResource FluentXTitleBar.CaptionButtonHoverBrush}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-              <Setter Property="Background" Value="{StaticResource FluentXTitleBar.CaptionButtonPressedBrush}" />
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-              <Setter Property="Opacity" Value="0.45" />
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -418,15 +447,47 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type Button}">
-          <Border Background="{TemplateBinding Background}">
+          <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1">
+            <VisualStateManager.VisualStateGroups>
+              <VisualStateGroup x:Name="CommonStates">
+                <VisualStateGroup.Transitions>
+                  <VisualTransition GeneratedDuration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
+                </VisualStateGroup.Transitions>
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="MouseOver">
+                  <Storyboard>
+                    <ColorAnimation
+                        Storyboard.TargetName="ButtonSurface"
+                        Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
+                        To="{StaticResource FluentXTitleBar.CloseButtonHoverColor}"
+                        Duration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
+                  </Storyboard>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                  <Storyboard>
+                    <ColorAnimation
+                        Storyboard.TargetName="ButtonSurface"
+                        Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)"
+                        To="#A82216"
+                        Duration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
+                  </Storyboard>
+                </VisualState>
+                <VisualState x:Name="Disabled">
+                  <Storyboard>
+                    <DoubleAnimation
+                        Storyboard.TargetName="ButtonSurface"
+                        Storyboard.TargetProperty="Opacity"
+                        To="0.45"
+                        Duration="{DynamicResource FluentXTitleBar.StateTransitionDuration}" />
+                  </Storyboard>
+                </VisualState>
+              </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-              <Setter Property="Background" Value="{StaticResource FluentXTitleBar.CloseButtonHoverBrush}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-              <Setter Property="Background" Value="#A82216" />
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
