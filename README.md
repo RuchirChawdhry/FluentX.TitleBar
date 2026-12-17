@@ -1,8 +1,8 @@
 # FluentX.TitleBar
 
-**Put search, navigation, and actions in the title bar without rewriting the layout for every Windows app.**
+**Put a Command/Search Bar, navigation, and actions in the title bar without rewriting the layout for every Windows app.**
 
-FluentX.TitleBar gives WPF and WinUI 3 apps the same XAML control with named places for the UI you already have. Put a repo picker in the center, tabs on the left, and project actions on the right. Start with the title alone and add content where it earns its space.
+FluentX.TitleBar gives WPF and WinUI 3 apps the same XAML control with named places for the UI you already have. Put your Command/Search Bar in the center, tabs on the left, and app actions on the right. Start with the title alone and add content where it earns its space.
 
 ## Pick your framework
 
@@ -20,7 +20,7 @@ Add a project reference to the matching library. Declare its XAML namespace as `
 ```xml
 <fx:FluentTitleBar Title="Workspace" Height="48">
     <fx:FluentTitleBar.CenterContent>
-        <TextBox AutomationProperties.Name="Search files" />
+        <TextBox AutomationProperties.Name="Command or search" />
     </fx:FluentTitleBar.CenterContent>
     <fx:FluentTitleBar.ActionsContent>
         <Button Content="New file" Command="{Binding NewFileCommand}" />
@@ -28,7 +28,7 @@ Add a project reference to the matching library. Declare its XAML namespace as `
 </fx:FluentTitleBar>
 ```
 
-The example supplies the layout. Wire the search box and command to your app, or swap them for your own controls. Use `NavigationContent` and `TabsContent` for navigation, and `QuickActionsContent` and `SettingsContent` for secondary actions.
+The example supplies the layout. The text box is a placeholder for your Command/Search Bar. Supply the bar and wire its behavior in your app, or bind the example controls to your own commands. Use `NavigationContent` and `TabsContent` for navigation, and `QuickActionsContent` and `SettingsContent` for secondary actions.
 
 **Window behavior stays with your app.** The control lays out content; it doesn't configure native caption buttons, drag regions, or window chrome. You can try it at the top of a normal window before opting into custom chrome.
 
