@@ -5,11 +5,11 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using FluentX.TitleBar.Wpf;
-using FlaUI.Core.Input;
 using FlaUI.Core.WindowsAPI;
 using FlaUI.UIA3;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using FlaApplication = FlaUI.Core.Application;
+using FlaKeyboard = FlaUI.Core.Input.Keyboard;
 using FlaWindow = FlaUI.Core.AutomationElements.Window;
 using WpfApplication = System.Windows.Application;
 using WpfWindow = System.Windows.Window;
@@ -80,21 +80,21 @@ public sealed class CommandBarKeyboardShortcutTests
             var secondAutomationWindow = WaitForWindow(application, automation, "Second command window");
 
             FocusBody(firstFixture, firstAutomationWindow, uiDispatcher);
-            Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_K);
+            FlaKeyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_K);
             Assert.IsTrue(WaitForFocus(uiDispatcher, firstFixture.CommandBox), "Ctrl+K did not focus the first command field.");
             Assert.AreEqual("First command", uiDispatcher.Invoke(() => firstFixture.CommandBox.SelectedText));
             Assert.IsFalse(HasFocus(uiDispatcher, secondFixture.CommandBox), "The inactive window's command field received focus.");
 
-            Keyboard.Type(VirtualKeyShort.ESC);
+            FlaKeyboard.Type(VirtualKeyShort.ESC);
             Assert.IsTrue(WaitForFocus(uiDispatcher, firstFixture.BodyBox), "Escape did not restore the first window's prior focus.");
 
             FocusBody(secondFixture, secondAutomationWindow, uiDispatcher);
-            Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_K);
+            FlaKeyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_K);
             Assert.IsTrue(WaitForFocus(uiDispatcher, secondFixture.CommandBox), "Ctrl+K did not focus the second command field.");
             Assert.AreEqual("Second command", uiDispatcher.Invoke(() => secondFixture.CommandBox.SelectedText));
             Assert.IsFalse(HasFocus(uiDispatcher, firstFixture.CommandBox), "The inactive window's command field received focus.");
 
-            Keyboard.Type(VirtualKeyShort.ESC);
+            FlaKeyboard.Type(VirtualKeyShort.ESC);
             Assert.IsTrue(WaitForFocus(uiDispatcher, secondFixture.BodyBox), "Escape did not restore the second window's prior focus.");
         }
         finally
@@ -140,7 +140,7 @@ public sealed class CommandBarKeyboardShortcutTests
     }
 
     /// <summary>Finds a top-level window by its unique title, waiting for UI Automation to expose it.</summary>
-    private static FlaWindow WaitForWindow(Application application, UIA3Automation automation, string title)
+    private static FlaWindow WaitForWindow(FlaApplication application, UIA3Automation automation, string title)
     {
         var timeout = Stopwatch.StartNew();
         while (timeout.Elapsed < TimeSpan.FromSeconds(10))
