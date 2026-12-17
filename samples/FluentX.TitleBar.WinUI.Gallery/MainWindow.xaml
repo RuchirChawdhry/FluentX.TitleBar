@@ -1,11 +1,52 @@
 <Window
     x:Class="FluentX.TitleBar.WinUI.Gallery.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:fx="using:FluentX.TitleBar.WinUI">
   <Grid>
-    <TextBlock
-        HorizontalAlignment="Center"
-        VerticalAlignment="Center"
-        Text="FluentX.TitleBar WinUI gallery" />
+    <Grid.RowDefinitions>
+      <RowDefinition Height="48" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <fx:FluentTitleBar
+        x:Name="TitleBar"
+        Grid.Row="0"
+        Height="48"
+        Title="FluentX.TitleBar WinUI gallery"
+        CenterWidthRatio="0.42"
+        CenterMinWidth="260"
+        CenterMaxWidth="520">
+      <fx:FluentTitleBar.CenterContent>
+        <AutoSuggestBox
+            x:Name="CommandBox"
+            PlaceholderText="Search commands or content  (Ctrl+K)"
+            QueryIcon="Find"
+            TextChanged="OnCommandTextChanged"
+            GotFocus="OnCommandBoxGotFocus" />
+      </fx:FluentTitleBar.CenterContent>
+      <fx:FluentTitleBar.CompactCenterContent>
+        <Button x:Name="CompactSearchButton" Content="Search  (Ctrl+K)">
+          <Button.Flyout>
+            <Flyout x:Name="CompactSearchFlyout" Opened="OnCompactSearchFlyoutOpened">
+              <AutoSuggestBox
+                  x:Name="CompactCommandBox"
+                  Width="360"
+                  PlaceholderText="Search commands or content  (Ctrl+K)"
+                  QueryIcon="Find"
+                  TextChanged="OnCommandTextChanged" />
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+      </fx:FluentTitleBar.CompactCenterContent>
+    </fx:FluentTitleBar>
+
+    <ScrollViewer Grid.Row="1">
+      <StackPanel MaxWidth="760" Padding="32" Spacing="12">
+        <TextBlock FontSize="28" FontWeight="SemiBold" Text="Command field sample" />
+        <TextBlock Text="The title bar hosts an editable command field at wide sizes and an editable flyout field at compact sizes." TextWrapping="Wrap" />
+        <TextBlock Text="Focus the field, type, select text, or choose one of the static sample suggestions. Search behavior stays in the gallery host." TextWrapping="Wrap" />
+      </StackPanel>
+    </ScrollViewer>
   </Grid>
 </Window>

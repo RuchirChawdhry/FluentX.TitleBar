@@ -1,5 +1,116 @@
-<Window x:Class="FluentX.TitleBar.Wpf.Gallery.MainWindow" Title="FluentX.TitleBar WPF gallery" Width="1000" Height="700" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Window
+    x:Class="FluentX.TitleBar.Wpf.Gallery.MainWindow"
+    Title="FluentX.TitleBar WPF gallery"
+    Width="1000"
+    Height="700"
+    ResizeMode="CanResize"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:fx="clr-namespace:FluentX.TitleBar.Wpf;assembly=FluentX.TitleBar.Wpf">
   <Grid>
-    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="FluentX.TitleBar WPF gallery" />
+    <Grid.RowDefinitions>
+      <RowDefinition Height="48" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <fx:FluentTitleBar
+        x:Name="TitleBar"
+        Grid.Row="0"
+        Height="48"
+        Title="FluentX.TitleBar WPF gallery"
+        CenterWidthRatio="0.42"
+        CenterMinWidth="260"
+        CenterMaxWidth="520">
+      <fx:FluentTitleBar.CenterContent>
+        <Grid Width="440" Height="32">
+          <TextBox
+              x:Name="CommandBox"
+              Padding="10,4"
+              VerticalContentAlignment="Center"
+              TextChanged="OnCommandBoxTextChanged"
+              GotKeyboardFocus="OnCommandBoxGotKeyboardFocus"
+              LostKeyboardFocus="OnCommandBoxLostKeyboardFocus" />
+          <TextBlock
+              x:Name="CommandPlaceholder"
+              Margin="12,0"
+              VerticalAlignment="Center"
+              Foreground="Gray"
+              IsHitTestVisible="False"
+              Text="Search commands or content  (Ctrl+K)" />
+          <Popup
+              x:Name="CommandSuggestionsPopup"
+              PlacementTarget="{Binding ElementName=CommandBox}"
+              Placement="Bottom"
+              StaysOpen="False"
+              AllowsTransparency="True">
+            <Border
+                Width="340"
+                Padding="12"
+                Background="White"
+                BorderBrush="#808080"
+                BorderThickness="1">
+              <StackPanel>
+                <TextBlock FontWeight="SemiBold" Text="Sample suggestions" />
+                <TextBlock Margin="0,8,0,0" Text="Open settings" />
+                <TextBlock Margin="0,4,0,0" Text="Create a new document" />
+                <TextBlock Margin="0,4,0,0" Text="Switch workspace" />
+              </StackPanel>
+            </Border>
+          </Popup>
+        </Grid>
+      </fx:FluentTitleBar.CenterContent>
+      <fx:FluentTitleBar.CompactCenterContent>
+        <Grid>
+          <Button
+              x:Name="CompactSearchButton"
+              Padding="12,4"
+              Content="Search  (Ctrl+K)"
+              Click="OnCompactSearchButtonClick" />
+          <Popup
+              x:Name="CompactSearchPopup"
+              PlacementTarget="{Binding ElementName=CompactSearchButton}"
+              Placement="Bottom"
+              StaysOpen="False"
+              AllowsTransparency="True"
+              Opened="OnCompactSearchPopupOpened">
+            <Border
+                Width="360"
+                Padding="12"
+                Background="White"
+                BorderBrush="#808080"
+                BorderThickness="1">
+              <StackPanel>
+                <Grid Height="30">
+                  <TextBox
+                      x:Name="CompactCommandBox"
+                      Padding="10,4"
+                      VerticalContentAlignment="Center"
+                      TextChanged="OnCompactCommandBoxTextChanged" />
+                  <TextBlock
+                      x:Name="CompactCommandPlaceholder"
+                      Margin="12,0"
+                      VerticalAlignment="Center"
+                      Foreground="Gray"
+                      IsHitTestVisible="False"
+                      Text="Search commands or content  (Ctrl+K)" />
+                </Grid>
+                <TextBlock Margin="0,10,0,0" FontWeight="SemiBold" Text="Sample suggestions" />
+                <TextBlock Margin="0,8,0,0" Text="Open settings" />
+                <TextBlock Margin="0,4,0,0" Text="Create a new document" />
+                <TextBlock Margin="0,4,0,0" Text="Switch workspace" />
+              </StackPanel>
+            </Border>
+          </Popup>
+        </Grid>
+      </fx:FluentTitleBar.CompactCenterContent>
+    </fx:FluentTitleBar>
+
+    <ScrollViewer Grid.Row="1">
+      <StackPanel MaxWidth="760" Margin="32">
+        <TextBlock FontSize="28" FontWeight="SemiBold" Text="Command field sample" />
+        <TextBlock Margin="0,12,0,0" Text="The title bar hosts an editable command field at wide sizes and an editable popup field at compact sizes." TextWrapping="Wrap" />
+        <TextBlock Margin="0,8,0,0" Text="Focus the field, type, select text, or view the static sample suggestions. Search behavior stays in the gallery host." TextWrapping="Wrap" />
+      </StackPanel>
+    </ScrollViewer>
   </Grid>
 </Window>
