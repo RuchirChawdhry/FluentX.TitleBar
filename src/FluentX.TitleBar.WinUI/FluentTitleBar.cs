@@ -3,6 +3,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Windowing;
 using Windows.UI;
 using Windows.Foundation;
@@ -26,7 +27,7 @@ public partial class FluentTitleBar : Control
     private UIElement? _keyboardScope;
     private KeyboardAccelerator? _focusAccelerator;
     private KeyboardAccelerator? _dismissAccelerator;
-    private DependencyObject? _previousFocusedElement;
+    private object? _previousFocusedElement;
     private bool _isCommandBarOpen;
     private FrameworkElement[] _interactiveParts = [];
     private Button? _sidebarToggleButton;
