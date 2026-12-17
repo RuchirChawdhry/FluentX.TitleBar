@@ -11,4 +11,7 @@
     <Project Path="tests/FluentX.TitleBar.WinUI.Tests/FluentX.TitleBar.WinUI.Tests.csproj" />
     <Project Path="tests/FluentX.TitleBar.Wpf.Tests/FluentX.TitleBar.Wpf.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/FluentX.TitleBar.VisualRegression/FluentX.TitleBar.VisualRegression.csproj" />
+  </Folder>
 </Solution>

@@ -8,7 +8,7 @@
     Title="FluentX.TitleBar WPF gallery"
     Width="1120"
     Height="820"
-    MinWidth="900"
+    MinWidth="720"
     MinHeight="650"
     ResizeMode="CanResize">
     <Window.Resources>
@@ -45,6 +45,7 @@
             Title="Workspace"
             Grid.Row="0"
             Height="48"
+            AutomationProperties.AutomationId="gallery-title-bar"
             CenterMaxWidth="300"
             CenterMinWidth="210"
             CenterWidthRatio="0.28"
@@ -116,6 +117,7 @@
                         Padding="10,4"
                         VerticalContentAlignment="Center"
                         AutomationProperties.AcceleratorKey="Ctrl+K"
+                        AutomationProperties.AutomationId="center-command-field"
                         AutomationProperties.Name="Search commands and content"
                         GotKeyboardFocus="OnCommandBoxGotKeyboardFocus"
                         LostKeyboardFocus="OnCommandBoxLostKeyboardFocus"
@@ -156,6 +158,7 @@
                         x:Name="CompactSearchButton"
                         Padding="12,4"
                         AutomationProperties.AcceleratorKey="Ctrl+K"
+                        AutomationProperties.AutomationId="compact-center-command-field"
                         AutomationProperties.Name="Open command search"
                         Click="OnCompactSearchButtonClick"
                         Content="Search  (Ctrl+K)"
@@ -268,7 +271,10 @@
                                 FontWeight="SemiBold"
                                 Text="Live configuration" />
                             <TextBlock Margin="0,14,0,4" Text="Example" />
-                            <ComboBox x:Name="SamplePicker" SelectedIndex="5">
+                            <ComboBox
+                                x:Name="SamplePicker"
+                                AutomationProperties.AutomationId="gallery-sample-picker"
+                                SelectedIndex="5">
                                 <ComboBoxItem Content="Minimal" />
                                 <ComboBoxItem Content="Standard" />
                                 <ComboBoxItem Content="Centered field" />
