@@ -41,9 +41,21 @@ public sealed class CommandBarKeyboardShortcutTests
                 second = CreateWindowFixture("Second command window");
                 first.TitleBar.Attach(first.Window);
                 second.TitleBar.Attach(second.Window);
+
+                var loadedWindowCount = 0;
+                void MarkWindowLoaded(object sender, RoutedEventArgs args)
+                {
+                    loadedWindowCount++;
+                    if (loadedWindowCount == 2)
+                    {
+                        ready.Set();
+                    }
+                }
+
+                first.Window.Loaded += MarkWindowLoaded;
+                second.Window.Loaded += MarkWindowLoaded;
                 first.Window.Show();
                 second.Window.Show();
-                dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(ready.Set));
                 wpfApplication.Run();
             }
             catch (Exception exception)
