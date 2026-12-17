@@ -1,12 +1,32 @@
 <Window
-    x:Class="FluentX.TitleBar.Wpf.Gallery.MainWindow"
-    Title="FluentX.TitleBar WPF gallery"
-    Width="1000"
-    Height="700"
-    ResizeMode="CanResize"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:fx="clr-namespace:FluentX.TitleBar.Wpf;assembly=FluentX.TitleBar.Wpf">
+  x:Class="FluentX.TitleBar.Wpf.Gallery.MainWindow"
+  Title="FluentX.TitleBar WPF gallery"
+  Width="1000"
+  Height="700"
+  ResizeMode="CanResize"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:fx="clr-namespace:FluentX.TitleBar.Wpf;assembly=FluentX.TitleBar.Wpf">
+  <Window.Resources>
+    <DataTemplate x:Key="InlineTabTemplate">
+      <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+        <TextBlock
+          Margin="0,0,6,0"
+          VerticalAlignment="Center"
+          Text="{Binding Title}" />
+        <Button
+          Width="20"
+          Height="20"
+          Padding="0"
+          Background="Transparent"
+          BorderThickness="0"
+          Click="OnInlineTabCloseClick"
+          Content="×"
+          Tag="{Binding}"
+          ToolTip="Close tab" />
+      </StackPanel>
+    </DataTemplate>
+  </Window.Resources>
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="48" />
@@ -14,41 +34,90 @@
     </Grid.RowDefinitions>
 
     <fx:FluentTitleBar
-        x:Name="TitleBar"
-        Grid.Row="0"
-        Height="48"
-        Title="FluentX.TitleBar WPF gallery"
-        CenterWidthRatio="0.42"
-        CenterMinWidth="260"
-        CenterMaxWidth="520">
+      x:Name="TitleBar"
+      Grid.Row="0"
+      Height="48"
+      Title="Workspace"
+      CenterWidthRatio="0.28"
+      CenterMinWidth="210"
+      CenterMaxWidth="300">
+      <fx:FluentTitleBar.TabsContent>
+        <ListBox
+          x:Name="InlineTabs"
+          Padding="0"
+          Background="Transparent"
+          BorderThickness="0"
+          ItemTemplate="{StaticResource InlineTabTemplate}"
+          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+          ScrollViewer.VerticalScrollBarVisibility="Disabled"
+          SelectionChanged="OnInlineTabSelectionChanged"
+          SelectionMode="Single">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="{x:Type ListBoxItem}">
+              <Setter Property="Margin" Value="2,0" />
+              <Setter Property="Padding" Value="6,2" />
+              <Setter Property="Background" Value="Transparent" />
+              <Setter Property="BorderThickness" Value="0" />
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <Setter Property="VerticalContentAlignment" Value="Center" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                    <Border
+                      x:Name="TabSurface"
+                      Background="{TemplateBinding Background}"
+                      CornerRadius="5">
+                      <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="TabSurface" Property="Background" Value="#DCEAF7" />
+                      </Trigger>
+                      <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                        <Setter TargetName="TabSurface" Property="BorderBrush" Value="#1769AA" />
+                        <Setter TargetName="TabSurface" Property="BorderThickness" Value="1" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ListBox.ItemContainerStyle>
+        </ListBox>
+      </fx:FluentTitleBar.TabsContent>
       <fx:FluentTitleBar.CenterContent>
-        <Grid Width="440" Height="32">
+        <Grid Width="260" Height="32">
           <TextBox
-              x:Name="CommandBox"
-              Padding="10,4"
-              VerticalContentAlignment="Center"
-              TextChanged="OnCommandBoxTextChanged"
-              GotKeyboardFocus="OnCommandBoxGotKeyboardFocus"
-              LostKeyboardFocus="OnCommandBoxLostKeyboardFocus" />
+            x:Name="CommandBox"
+            Padding="10,4"
+            VerticalContentAlignment="Center"
+            TextChanged="OnCommandBoxTextChanged"
+            GotKeyboardFocus="OnCommandBoxGotKeyboardFocus"
+            LostKeyboardFocus="OnCommandBoxLostKeyboardFocus" />
           <TextBlock
-              x:Name="CommandPlaceholder"
-              Margin="12,0"
-              VerticalAlignment="Center"
-              Foreground="Gray"
-              IsHitTestVisible="False"
-              Text="Search commands or content  (Ctrl+K)" />
+            x:Name="CommandPlaceholder"
+            Margin="12,0"
+            VerticalAlignment="Center"
+            Foreground="Gray"
+            IsHitTestVisible="False"
+            Text="Search commands or content  (Ctrl+K)" />
           <Popup
-              x:Name="CommandSuggestionsPopup"
-              PlacementTarget="{Binding ElementName=CommandBox}"
-              Placement="Bottom"
-              StaysOpen="False"
-              AllowsTransparency="True">
+            x:Name="CommandSuggestionsPopup"
+            PlacementTarget="{Binding ElementName=CommandBox}"
+            Placement="Bottom"
+            StaysOpen="False"
+            AllowsTransparency="True">
             <Border
-                Width="340"
-                Padding="12"
-                Background="White"
-                BorderBrush="#808080"
-                BorderThickness="1">
+              Width="340"
+              Padding="12"
+              Background="White"
+              BorderBrush="#808080"
+              BorderThickness="1">
               <StackPanel>
                 <TextBlock FontWeight="SemiBold" Text="Sample suggestions" />
                 <TextBlock Margin="0,8,0,0" Text="Open settings" />
@@ -62,37 +131,37 @@
       <fx:FluentTitleBar.CompactCenterContent>
         <Grid>
           <Button
-              x:Name="CompactSearchButton"
-              Padding="12,4"
-              Content="Search  (Ctrl+K)"
-              Click="OnCompactSearchButtonClick" />
+            x:Name="CompactSearchButton"
+            Padding="12,4"
+            Content="Search  (Ctrl+K)"
+            Click="OnCompactSearchButtonClick" />
           <Popup
-              x:Name="CompactSearchPopup"
-              PlacementTarget="{Binding ElementName=CompactSearchButton}"
-              Placement="Bottom"
-              StaysOpen="False"
-              AllowsTransparency="True"
-              Opened="OnCompactSearchPopupOpened">
+            x:Name="CompactSearchPopup"
+            PlacementTarget="{Binding ElementName=CompactSearchButton}"
+            Placement="Bottom"
+            StaysOpen="False"
+            AllowsTransparency="True"
+            Opened="OnCompactSearchPopupOpened">
             <Border
-                Width="360"
-                Padding="12"
-                Background="White"
-                BorderBrush="#808080"
-                BorderThickness="1">
+              Width="360"
+              Padding="12"
+              Background="White"
+              BorderBrush="#808080"
+              BorderThickness="1">
               <StackPanel>
                 <Grid Height="30">
                   <TextBox
-                      x:Name="CompactCommandBox"
-                      Padding="10,4"
-                      VerticalContentAlignment="Center"
-                      TextChanged="OnCompactCommandBoxTextChanged" />
+                    x:Name="CompactCommandBox"
+                    Padding="10,4"
+                    VerticalContentAlignment="Center"
+                    TextChanged="OnCompactCommandBoxTextChanged" />
                   <TextBlock
-                      x:Name="CompactCommandPlaceholder"
-                      Margin="12,0"
-                      VerticalAlignment="Center"
-                      Foreground="Gray"
-                      IsHitTestVisible="False"
-                      Text="Search commands or content  (Ctrl+K)" />
+                    x:Name="CompactCommandPlaceholder"
+                    Margin="12,0"
+                    VerticalAlignment="Center"
+                    Foreground="Gray"
+                    IsHitTestVisible="False"
+                    Text="Search commands or content  (Ctrl+K)" />
                 </Grid>
                 <TextBlock Margin="0,10,0,0" FontWeight="SemiBold" Text="Sample suggestions" />
                 <TextBlock Margin="0,8,0,0" Text="Open settings" />
@@ -107,9 +176,23 @@
 
     <ScrollViewer Grid.Row="1">
       <StackPanel MaxWidth="760" Margin="32">
-        <TextBlock FontSize="28" FontWeight="SemiBold" Text="Command field sample" />
-        <TextBlock Margin="0,12,0,0" Text="The title bar hosts an editable command field at wide sizes and an editable popup field at compact sizes." TextWrapping="Wrap" />
-        <TextBlock Margin="0,8,0,0" Text="Focus the field, type, select text, or view the static sample suggestions. Search behavior stays in the gallery host." TextWrapping="Wrap" />
+        <TextBlock
+          FontSize="28"
+          FontWeight="SemiBold"
+          Text="Interactive inline tabs" />
+        <TextBlock
+          Margin="0,12,0,0"
+          Text="The tab strip is arbitrary content hosted by TabsContent. Select a tab to change the page, or close it with its close button. The centered command field remains available."
+          TextWrapping="Wrap" />
+        <TextBlock
+          x:Name="TabPageTitle"
+          Margin="0,28,0,0"
+          FontSize="20"
+          FontWeight="SemiBold" />
+        <TextBlock
+          x:Name="TabPageDescription"
+          Margin="0,8,0,0"
+          TextWrapping="Wrap" />
       </StackPanel>
     </ScrollViewer>
   </Grid>

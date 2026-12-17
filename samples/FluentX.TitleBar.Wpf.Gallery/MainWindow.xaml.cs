@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -8,13 +9,57 @@ namespace FluentX.TitleBar.Wpf.Gallery;
 /// <summary>Shows the WPF title bar command field examples.</summary>
 public partial class MainWindow : Window
 {
+    private readonly ObservableCollection<GalleryTab> _tabs =
+    [
+        new("Home", "Your recent work and pinned destinations appear in this workspace."),
+        new("Notes", "Keep a short working note beside the commands you use most."),
+        new("Report", "Review a compact report without leaving the current window.")
+    ];
+
     /// <summary>Initializes the gallery and attaches its custom title bar.</summary>
     public MainWindow()
     {
         InitializeComponent();
+        InlineTabs.ItemsSource = _tabs;
+        InlineTabs.SelectedIndex = 0;
         TitleBar.CommandBarFocusCommand = new DelegateCommand(FocusCommandBar);
         TitleBar.CommandBarDismissCommand = new DelegateCommand(DismissCommandBar);
         TitleBar.Attach(this);
+    }
+
+    /// <summary>Shows the selected tab's sample page in the gallery body.</summary>
+    private void OnInlineTabSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs args) =>
+        ShowTab(InlineTabs.SelectedItem as GalleryTab);
+
+    /// <summary>Closes a tab and selects its next neighbor when necessary.</summary>
+    private void OnInlineTabCloseClick(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { Tag: GalleryTab tab })
+        {
+            return;
+        }
+
+        var tabIndex = _tabs.IndexOf(tab);
+        if (tabIndex < 0)
+        {
+            return;
+        }
+
+        var wasSelected = ReferenceEquals(InlineTabs.SelectedItem, tab);
+        _tabs.RemoveAt(tabIndex);
+        if (!wasSelected)
+        {
+            return;
+        }
+
+        InlineTabs.SelectedIndex = _tabs.Count == 0 ? -1 : Math.Min(tabIndex, _tabs.Count - 1);
+    }
+
+    /// <summary>Updates the sample page when a tab is selected or all tabs are closed.</summary>
+    private void ShowTab(GalleryTab? tab)
+    {
+        TabPageTitle.Text = tab?.Title ?? "No tabs open";
+        TabPageDescription.Text = tab?.Description ?? "Open a new tab to continue working in this workspace.";
     }
 
     /// <summary>Focuses the normal field or opens the compact field popup.</summary>
@@ -84,6 +129,8 @@ public partial class MainWindow : Window
         CompactCommandPlaceholder.Visibility = string.IsNullOrEmpty(CompactCommandBox.Text)
             ? Visibility.Visible
             : Visibility.Collapsed;
+
+    private sealed record GalleryTab(string Title, string Description);
 
     /// <summary>Adapts a boolean command parameter to gallery focus and dismissal actions.</summary>
     private sealed class DelegateCommand(Action<bool> execute) : ICommand
