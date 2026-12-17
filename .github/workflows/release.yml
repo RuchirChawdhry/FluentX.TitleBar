@@ -14,36 +14,18 @@ concurrency:
 
 jobs:
   release-candidate:
-    runs-on: windows-2025
-    timeout-minutes: 20
-    defaults:
-      run:
-        shell: pwsh
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-      - name: Validate tag and build release packages
-        run: |
-          if ($env:GITHUB_REF_TYPE -ne 'tag' -or $env:GITHUB_REF_NAME -cnotmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
-            throw 'Run this workflow on a stable version tag, such as v1.0.0.'
-          }
-          ./scripts/Test-Packages.ps1 -PackageVersion $env:GITHUB_REF_NAME.Substring(1) -RequireTests
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-test-results
-          path: artifacts/test-results/*.trx
-          if-no-files-found: ignore
-      - name: Upload versioned packages and checksums
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: nuget-${{ github.ref_name }}
-          path: |
-            artifacts/packages/*.nupkg
-            artifacts/packages/SHA256SUMS.txt
-          if-no-files-found: error
+    permissions:
+      contents: read
+    uses: RuchirChawdhry/ci-workflows/.github/workflows/csharp-ci.yml@f47df84e03e7687256d240aa3abf34db44f64380
+    with:
+      build-target: FluentX.TitleBar.slnx
+      runs-on: windows-2025
+      test-projects: |
+        tests/FluentX.TitleBar.WinUI.Tests/FluentX.TitleBar.WinUI.Tests.csproj
+        tests/FluentX.TitleBar.Wpf.Tests/FluentX.TitleBar.Wpf.Tests.csproj
+      pack-projects: |
+        src/FluentX.TitleBar.WinUI/FluentX.TitleBar.WinUI.csproj
+        src/FluentX.TitleBar.Wpf/FluentX.TitleBar.Wpf.csproj
+      stable-tag-release: true
+      test-artifact-name: release-test-results
+      package-artifact-name: nuget-${{ github.ref_name }}
