@@ -3,11 +3,21 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
         <Button
             x:Name="StockButton"
             x:FieldModifier="public"
+            Grid.Row="0"
+            Height="48"
             HorizontalAlignment="Stretch"
-            VerticalAlignment="Stretch"
             Content="Stock WinUI button" />
+        <StackPanel
+            x:Name="TitleBarHost"
+            x:FieldModifier="public"
+            Grid.Row="1"
+            Spacing="8" />
     </Grid>
 </Window>
