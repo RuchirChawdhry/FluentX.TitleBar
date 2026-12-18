@@ -4,6 +4,7 @@
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <RootNamespace>FluentX.TitleBar.WinUI.Gallery</RootNamespace>
     <AssemblyName>FluentX.TitleBar.WinUI.Gallery</AssemblyName>
   </PropertyGroup>

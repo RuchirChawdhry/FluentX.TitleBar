@@ -5,6 +5,7 @@
     <Grid>
         <Button
             x:Name="StockButton"
+            x:FieldModifier="public"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
             Content="Stock WinUI button" />
