@@ -5,6 +5,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Shell;
+using System.Windows.Threading;
 
 using FluentX.TitleBar.Wpf.Controls;
 
@@ -80,10 +81,7 @@ public sealed class FluentTitleBarAttachmentTests
                 WindowChrome.GetIsHitTestVisibleInChrome(button),
                 "The interactive title bar child is not hit-testable in native chrome.");
 
-            var peer = UIElementAutomationPeer.CreatePeerForElement(button);
-            var invoke = peer?.GetPattern(PatternInterface.Invoke) as IInvokeProvider;
-            Assert.IsNotNull(invoke, "The action button did not expose its standard invoke pattern.");
-            invoke!.Invoke();
+            InvokeButton(button);
             Assert.AreEqual(1, clickCount, "One native button invocation did not raise exactly one click.");
 
             var blankCaptionPoint = titleBar.PointToScreen(new Point(titleBar.ActualWidth / 2, titleBar.ActualHeight / 2));
@@ -291,13 +289,14 @@ public sealed class FluentTitleBarAttachmentTests
         => titleBar.Template!.FindName("PART_Root", titleBar) as Grid
             ?? throw new AssertFailedException("The title bar template has no Grid root.");
 
-    /// <summary>Invokes a WPF button through its standard automation pattern exactly once.</summary>
+    /// <summary>Invokes a WPF button and drains its queued automation callback.</summary>
     private static void InvokeButton(Button button)
     {
         var peer = UIElementAutomationPeer.CreatePeerForElement(button);
         var invoke = peer?.GetPattern(PatternInterface.Invoke) as IInvokeProvider;
         Assert.IsNotNull(invoke, "The action button did not expose its standard invoke pattern.");
         invoke!.Invoke();
+        button.Dispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
     }
 
     /// <summary>Closes only a WPF window that still owns a visible native surface.</summary>

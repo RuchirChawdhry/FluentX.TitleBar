@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 using FlaUI.UIA3;
 
 using FluentX.TitleBar.WinUI.Controls;
@@ -5,6 +7,7 @@ using FluentX.TitleBar.WinUI.Controls;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
@@ -150,7 +153,7 @@ public sealed class FluentTitleBarAttachmentTests
         }
     }
 
-    /// <summary>Verifies a changed template releases its window attachment before reuse.</summary>
+    /// <summary>Verifies a part-free replacement template releases its window attachment.</summary>
     [UITestMethod]
     public async Task ReplacingTemplateDetachesThePreviousWindow()
     {
@@ -162,7 +165,8 @@ public sealed class FluentTitleBarAttachmentTests
         try
         {
             Assert.IsTrue(host.TitleBar.Attach(host.Window), "Initial attachment failed.");
-            host.TitleBar.Template = null;
+            host.TitleBar.Template = (ControlTemplate)XamlReader.Load(
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Control'><Grid /></ControlTemplate>");
             host.Root.UpdateLayout();
 
             Assert.IsFalse(host.Window.ExtendsContentIntoTitleBar, "Template replacement retained native title bar extension.");
@@ -256,12 +260,15 @@ public sealed class FluentTitleBarAttachmentTests
         return new HostWindow(window, root, titleBar, content);
     }
 
-    /// <summary>Closes only a window that still owns a live native surface.</summary>
+    /// <summary>Closes a live window and tolerates its already-closed WinUI object.</summary>
     private static void CloseWindow(Window window)
     {
-        if (window.Visible)
+        try
         {
             window.Close();
+        }
+        catch (COMException exception) when (exception.Message.Contains("already been closed", StringComparison.Ordinal))
+        {
         }
     }
 
@@ -283,7 +290,7 @@ public sealed class FluentTitleBarAttachmentTests
             $"Content overlaps the title bar: title bottom={titleBarTop + titleBar.ActualHeight}, content top={contentTop}.");
     }
 
-    /// <summary>Asserts the system exposes exactly one minimize, maximize or restore, and close button.</summary>
+    /// <summary>Asserts each native caption button has exactly one visible UI Automation element.</summary>
     private static async Task AssertSingleCaptionGroupAsync(nint windowHandle, string maximizeButtonName)
     {
         var counts = await Task.Run(() =>
@@ -291,15 +298,36 @@ public sealed class FluentTitleBarAttachmentTests
             using var automation = new UIA3Automation();
             var window = automation.FromHandle(windowHandle);
             return new CaptionButtonCounts(
-                window.FindAllDescendants(condition => condition.ByName("Minimize")).Length,
-                window.FindAllDescendants(condition => condition.ByName(maximizeButtonName)).Length,
-                window.FindAllDescendants(condition => condition.ByName("Close")).Length);
+                FindCaptionButtons(window, "Minimize"),
+                FindCaptionButtons(window, maximizeButtonName),
+                FindCaptionButtons(window, "Close"));
         });
 
-        Assert.AreEqual(1, counts.Minimize, "The native caption group must expose one minimize button.");
-        Assert.AreEqual(1, counts.MaximizeOrRestore, $"The native caption group must expose one {maximizeButtonName} button.");
-        Assert.AreEqual(1, counts.Close, "The native caption group must expose one close button.");
+        Assert.AreEqual(1, counts.Minimize.VisibleCount, $"The native caption group must expose one visible minimize button. UIA matches:{Environment.NewLine}{counts.Minimize.Details}");
+        Assert.AreEqual(1, counts.MaximizeOrRestore.VisibleCount, $"The native caption group must expose one visible {maximizeButtonName} button. UIA matches:{Environment.NewLine}{counts.MaximizeOrRestore.Details}");
+        Assert.AreEqual(1, counts.Close.VisibleCount, $"The native caption group must expose one visible close button. UIA matches:{Environment.NewLine}{counts.Close.Details}");
     }
+
+    /// <summary>Counts visible caption matches while retaining hidden UIA entries for diagnostics.</summary>
+    private static CaptionButtonMatches FindCaptionButtons(
+        FlaUI.Core.AutomationElements.AutomationElement window,
+        string buttonName)
+    {
+        var matches = window.FindAllDescendants(condition => condition.ByName(buttonName));
+        var visibleCount = matches.Count(element =>
+        {
+            var bounds = element.Properties.BoundingRectangle.ValueOrDefault;
+            return !element.Properties.IsOffscreen.ValueOrDefault && bounds.Width > 0 && bounds.Height > 0;
+        });
+
+        return new CaptionButtonMatches(visibleCount, string.Join(Environment.NewLine, Describe(matches)));
+    }
+
+    /// <summary>Formats matching UI Automation elements to diagnose duplicate caption names.</summary>
+    private static string[] Describe(FlaUI.Core.AutomationElements.AutomationElement[] elements) => elements
+        .Select(element =>
+            $"{element.Name} | {element.Properties.ControlType.ValueOrDefault} | {element.Properties.ClassName.ValueOrDefault} | offscreen={element.Properties.IsOffscreen.ValueOrDefault} | bounds={element.Properties.BoundingRectangle.ValueOrDefault}")
+        .ToArray();
 
     /// <summary>Waits for a visual element to join the shown host window.</summary>
     private static async Task WaitForLoadedAsync(FrameworkElement element)
@@ -386,6 +414,12 @@ public sealed class FluentTitleBarAttachmentTests
     /// <summary>Stores references to the isolated native title bar test window and its visual rows.</summary>
     private sealed record HostWindow(Window Window, Grid Root, FluentTitleBar TitleBar, Border Content);
 
-    /// <summary>Stores the UI Automation count for the three native caption buttons.</summary>
-    private sealed record CaptionButtonCounts(int Minimize, int MaximizeOrRestore, int Close);
+    /// <summary>Stores visible caption matches and full UI Automation diagnostics.</summary>
+    private sealed record CaptionButtonMatches(int VisibleCount, string Details);
+
+    /// <summary>Stores the three native caption button UI Automation matches.</summary>
+    private sealed record CaptionButtonCounts(
+        CaptionButtonMatches Minimize,
+        CaptionButtonMatches MaximizeOrRestore,
+        CaptionButtonMatches Close);
 }

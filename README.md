@@ -44,6 +44,8 @@ Call `Attach(window)` once the control and its window are initialized. WPF insta
 
 The WPF and WinUI galleries show the fully populated integration. See the [gallery captures](docs/getting-started.md#gallery-captures) and [1.0 release notes](docs/release-notes-1.0.md).
 
+For manual Windows 11 caption checks against the platform baseline, use the [interactive native caption checklist](docs/interactive-native-caption-checklist.md).
+
 Working on the libraries? Use the [Taskfile](Taskfile.yml) on Windows: run `task` to list commands or `task check` to build, test, and pack locally. The [development tools and visual regression matrix](docs/visual-regression.md) explain XAML formatting, UI Automation captures, and the Visual Studio XAML tools.
 
 ## License

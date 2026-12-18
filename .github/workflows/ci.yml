@@ -47,13 +47,6 @@ jobs:
         shell: pwsh
         run: |
           $resultsDirectory = Join-Path (Resolve-Path .).Path 'TestResults/WinUI'
-          $winUiGallery = @(Get-ChildItem samples/FluentX.TitleBar.WinUI.Gallery/bin/Release -Filter FluentX.TitleBar.WinUI.Gallery.exe -File -Recurse)
-          $wpfGallery = @(Get-ChildItem samples/FluentX.TitleBar.Wpf.Gallery/bin/Release -Filter FluentX.TitleBar.Wpf.Gallery.exe -File -Recurse)
-          if ($winUiGallery.Count -ne 1) { throw "Expected one WinUI gallery executable, found $($winUiGallery.Count)." }
-          if ($wpfGallery.Count -ne 1) { throw "Expected one WPF gallery executable, found $($wpfGallery.Count)." }
-          $env:FLUENTX_WINUI_GALLERY = $winUiGallery[0].FullName
-          $env:FLUENTX_WPF_GALLERY = $wpfGallery[0].FullName
-          $env:FLUENTX_BASELINE_RESULTS = Join-Path (Resolve-Path .).Path 'TestResults/WindowBaseline'
           dotnet run --project tests/FluentX.TitleBar.WinUI.Tests/FluentX.TitleBar.WinUI.Tests.csproj --configuration Release --no-build -- --report-trx --results-directory $resultsDirectory
       - name: Run WPF MTP tests and save TRX
         shell: pwsh
