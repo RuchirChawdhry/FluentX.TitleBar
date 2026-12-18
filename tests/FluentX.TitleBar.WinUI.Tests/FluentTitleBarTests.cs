@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.VisualStudio.TestTools.UnitTesting.AppContainer;
+using NativeTitleBar = Microsoft.UI.Xaml.Controls.TitleBar;
 
 namespace FluentX.TitleBar.WinUI.Tests;
 
@@ -89,9 +90,9 @@ public sealed class FluentTitleBarTests
     }
 
     /// <summary>Finds the stock TitleBar hosted by the control's visual template.</summary>
-    private static TitleBar? FindNativeTitleBar(DependencyObject parent)
+    private static NativeTitleBar? FindNativeTitleBar(DependencyObject parent)
     {
-        if (parent is TitleBar titleBar)
+        if (parent is NativeTitleBar titleBar)
         {
             return titleBar;
         }
