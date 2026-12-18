@@ -4,8 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
     Title="FluentX.TitleBar WPF Gallery"
-    Width="1000"
-    Height="700">
+    Width="760"
+    Height="520">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome />
     </shell:WindowChrome.WindowChrome>
