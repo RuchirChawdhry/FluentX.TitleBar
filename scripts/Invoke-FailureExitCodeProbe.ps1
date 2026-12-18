@@ -35,3 +35,4 @@ if ($failedResults.Count -ne 1 -or -not $trx.OuterXml.Contains('Intentional MTP 
 }
 
 Write-Output "Verified that a deliberate failed assertion returns nonzero and is saved in $($trxFiles[0].FullName)."
+$global:LASTEXITCODE = 0
