@@ -196,23 +196,17 @@ public sealed class FluentTitleBarAttachmentTests
         try
         {
             await WaitForLoadedAsync(host.TitleBar);
-            var titleBar = host.Window.AppWindow.TitleBar;
-            var originalHeightOption = titleBar.PreferredHeightOption;
+            var appTitleBar = host.Window.AppWindow.TitleBar;
+            var originalHeightOption = appTitleBar.PreferredHeightOption;
+            var windowHandle = WindowNative.GetWindowHandle(host.Window);
 
             Assert.IsFalse(host.TitleBar.Attach(host.Window, customizationSupported: false));
             Assert.IsFalse(host.Window.ExtendsContentIntoTitleBar, "Unsupported attachment changed the host window.");
-            Assert.IsFalse(titleBar.ExtendsContentIntoTitleBar, "Unsupported attachment hid the native title bar.");
-            Assert.AreEqual(originalHeightOption, titleBar.PreferredHeightOption, "Unsupported attachment changed title bar height.");
+            Assert.AreEqual(originalHeightOption, appTitleBar.PreferredHeightOption, "Unsupported attachment changed title bar height.");
+            await AssertSingleCaptionGroupAsync(windowHandle, "Maximize");
         }
         finally
         {
-            if (host.TitleBar.IsLoaded)
-            {
-                var unloaded = WaitForUnloadedAsync(host.TitleBar);
-                host.Root.Children.Remove(host.TitleBar);
-                await unloaded;
-            }
-
             host.Window.Close();
         }
     }
