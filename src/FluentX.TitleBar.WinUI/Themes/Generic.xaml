@@ -6,7 +6,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:FluentTitleBar">
-                    <TitleBar />
+                    <TitleBar x:Name="PART_NativeTitleBar" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
