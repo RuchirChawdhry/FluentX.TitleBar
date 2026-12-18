@@ -10,10 +10,11 @@ namespace FluentX.TitleBar.Consumer.WinUI;
 /// <summary>Checks that a packed WinUI title bar resolves its native visual template.</summary>
 public sealed partial class MainWindow : Window
 {
-    /// <summary>Starts template verification after the window has been laid out.</summary>
+    /// <summary>Starts template verification with native title bar teardown enabled.</summary>
     public MainWindow()
     {
         InitializeComponent();
+        ExtendsContentIntoTitleBar = true;
         RootGrid.Loaded += OnRootLoaded;
     }
 
