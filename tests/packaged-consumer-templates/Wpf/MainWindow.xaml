@@ -1,0 +1,17 @@
+<Window
+    x:Class="FluentX.TitleBar.Consumer.Wpf.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:fx="clr-namespace:FluentX.TitleBar.Wpf.Controls;assembly=FluentX.TitleBar.Wpf"
+    Title="FluentX.TitleBar WPF package consumer"
+    Width="320"
+    Height="180"
+    ShowInTaskbar="False">
+    <Grid>
+        <fx:FluentTitleBar
+            x:Name="ConsumerTitleBar"
+            Width="280"
+            Height="48"
+            Loaded="OnTitleBarLoaded" />
+    </Grid>
+</Window>

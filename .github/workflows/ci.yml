@@ -60,6 +60,9 @@ jobs:
         run: |
           $resultsDirectory = Join-Path (Resolve-Path .).Path 'TestResults/WPF'
           dotnet run --project tests/FluentX.TitleBar.Wpf.Tests/FluentX.TitleBar.Wpf.Tests.csproj --configuration Release --no-build -- --report-trx --results-directory $resultsDirectory
+      - name: Validate packed consumers with isolated NuGet caches
+        shell: pwsh
+        run: ./scripts/Invoke-PackagedConsumerGate.ps1 -ResultsDirectory TestResults/PackagedConsumers
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4

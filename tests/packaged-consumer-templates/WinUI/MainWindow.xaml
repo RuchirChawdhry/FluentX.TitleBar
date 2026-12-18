@@ -1,0 +1,13 @@
+<Window
+    x:Class="FluentX.TitleBar.Consumer.WinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:fx="using:FluentX.TitleBar.WinUI.Controls"
+    Title="FluentX.TitleBar WinUI package consumer">
+    <Grid x:Name="RootGrid">
+        <fx:FluentTitleBar
+            x:Name="ConsumerTitleBar"
+            Height="48"
+            Width="560" />
+    </Grid>
+</Window>
