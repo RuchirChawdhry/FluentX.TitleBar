@@ -71,6 +71,117 @@ public sealed class FluentTitleBarAttachmentTests
         }
     }
 
+    /// <summary>Verifies idempotent attachment, restored settings, and ownership after host closure.</summary>
+    [UITestMethod]
+    public async Task AttachAndDetachAreIdempotentAndAllowWindowReuse()
+    {
+        var first = CreateHostWindow();
+        var independent = CreateHostWindow();
+        HostWindow? secondOwner = null;
+        HostWindow? afterClose = null;
+        first.Window.Activate();
+        independent.Window.Activate();
+        await WaitForLoadedAsync(first.TitleBar);
+        await WaitForLoadedAsync(independent.TitleBar);
+        var originalHeight = first.Window.AppWindow.TitleBar.PreferredHeightOption;
+
+        try
+        {
+            Assert.IsTrue(first.TitleBar.Attach(first.Window), "First attachment failed.");
+            Assert.IsTrue(first.TitleBar.Attach(first.Window), "Repeated attachment to the same window was not idempotent.");
+            Assert.IsTrue(independent.TitleBar.Attach(independent.Window), "Independent window attachment failed.");
+            Assert.ThrowsExactly<InvalidOperationException>(
+                () => first.TitleBar.Attach(independent.Window),
+                "A title bar attached to one live window must reject another owner.");
+
+            first.TitleBar.Detach();
+            first.TitleBar.Detach();
+            Assert.IsFalse(first.Window.ExtendsContentIntoTitleBar, "Detach did not restore the original title bar extension state.");
+            Assert.AreEqual(
+                originalHeight,
+                first.Window.AppWindow.TitleBar.PreferredHeightOption,
+                "Detach did not restore the original native title bar height.");
+            Assert.IsTrue(
+                independent.Window.ExtendsContentIntoTitleBar,
+                "Detaching one title bar changed the independent window.");
+
+            first.Root.Children.Remove(first.TitleBar);
+            secondOwner = CreateHostWindow(first.TitleBar);
+            secondOwner.Window.Activate();
+            await WaitForLoadedAsync(secondOwner.TitleBar);
+            Assert.IsTrue(
+                secondOwner.TitleBar.Attach(secondOwner.Window),
+                "The control could not attach to another window after detach.");
+            secondOwner.TitleBar.Detach();
+            secondOwner.Root.Children.Remove(secondOwner.TitleBar);
+            first.Root.Children.Add(first.TitleBar);
+
+            Assert.IsTrue(first.TitleBar.Attach(first.Window), "The control could not reattach after explicit detach.");
+            var unloaded = WaitForUnloadedAsync(first.TitleBar);
+            first.Window.Close();
+            await unloaded;
+            first.Root.Children.Remove(first.TitleBar);
+
+            afterClose = CreateHostWindow(first.TitleBar);
+            afterClose.Window.Activate();
+            await WaitForLoadedAsync(afterClose.TitleBar);
+            Assert.IsTrue(afterClose.TitleBar.Attach(afterClose.Window), "The closed window retained title bar ownership.");
+            afterClose.Window.Close();
+            await WaitForUnloadedAsync(afterClose.TitleBar);
+            afterClose.TitleBar.Detach();
+        }
+        finally
+        {
+            first.TitleBar.Detach();
+            independent.TitleBar.Detach();
+            secondOwner?.TitleBar.Detach();
+            afterClose?.TitleBar.Detach();
+            CloseWindow(first.Window);
+            CloseWindow(independent.Window);
+            if (secondOwner is not null)
+            {
+                CloseWindow(secondOwner.Window);
+            }
+
+            if (afterClose is not null)
+            {
+                CloseWindow(afterClose.Window);
+            }
+        }
+    }
+
+    /// <summary>Verifies a changed template releases its window attachment before reuse.</summary>
+    [UITestMethod]
+    public async Task ReplacingTemplateDetachesThePreviousWindow()
+    {
+        var host = CreateHostWindow();
+        host.Window.Activate();
+        await WaitForLoadedAsync(host.TitleBar);
+        var originalHeight = host.Window.AppWindow.TitleBar.PreferredHeightOption;
+
+        try
+        {
+            Assert.IsTrue(host.TitleBar.Attach(host.Window), "Initial attachment failed.");
+            host.TitleBar.Template = null;
+            host.Root.UpdateLayout();
+
+            Assert.IsFalse(host.Window.ExtendsContentIntoTitleBar, "Template replacement retained native title bar extension.");
+            Assert.AreEqual(
+                originalHeight,
+                host.Window.AppWindow.TitleBar.PreferredHeightOption,
+                "Template replacement retained the old native title bar height.");
+
+            host.TitleBar.ClearValue(Control.TemplateProperty);
+            host.Root.UpdateLayout();
+            Assert.IsTrue(host.TitleBar.Attach(host.Window), "The replacement template could not attach again.");
+        }
+        finally
+        {
+            host.TitleBar.Detach();
+            CloseWindow(host.Window);
+        }
+    }
+
     /// <summary>Leaves the standard system title bar intact when customization is unavailable.</summary>
     [UITestMethod]
     public async Task AttachLeavesNativeChromeWhenCustomizationIsUnsupported()
@@ -128,13 +239,13 @@ public sealed class FluentTitleBarAttachmentTests
     }
 
     /// <summary>Creates a standard two-row host with the title bar above its content.</summary>
-    private static HostWindow CreateHostWindow()
+    private static HostWindow CreateHostWindow(FluentTitleBar? existingTitleBar = null)
     {
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        var titleBar = new FluentTitleBar();
+        var titleBar = existingTitleBar ?? new FluentTitleBar();
         var content = new Border { MinHeight = 100 };
         Grid.SetRow(titleBar, 0);
         Grid.SetRow(content, 1);
@@ -143,6 +254,15 @@ public sealed class FluentTitleBarAttachmentTests
 
         var window = new Window { Content = root };
         return new HostWindow(window, root, titleBar, content);
+    }
+
+    /// <summary>Closes only a window that still owns a live native surface.</summary>
+    private static void CloseWindow(Window window)
+    {
+        if (window.Visible)
+        {
+            window.Close();
+        }
     }
 
     /// <summary>Checks that the stock template is 48 DIP tall and content begins below it.</summary>

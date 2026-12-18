@@ -148,6 +148,118 @@ public sealed class FluentTitleBarAttachmentTests
         }
     }
 
+    /// <summary>Verifies idempotent attachment, owned-state restoration, and release after close.</summary>
+    [STATestMethod]
+    public void AttachAndDetachAreIdempotentAndWindowOwnershipIsReleased()
+    {
+        var clickCount = 0;
+        var button = new Button { Content = "Action", Width = 90, Height = 32 };
+        button.Click += (_, _) => clickCount++;
+        var titleBar = new FluentTitleBar { Content = button, Height = 48 };
+        var independentTitleBar = new FluentTitleBar { Height = 48 };
+        var first = CreateHost(titleBar, ResizeMode.CanResize, 140, 120);
+        var independent = CreateHost(independentTitleBar, ResizeMode.CanResize, 620, 120);
+        Window? secondOwner = null;
+        Window? reattached = null;
+        Window? afterClose = null;
+        first.Show();
+        independent.Show();
+        first.UpdateLayout();
+        independent.UpdateLayout();
+        var originalMargin = GetTemplateRoot(titleBar).Margin;
+
+        try
+        {
+            Assert.IsTrue(titleBar.Attach(first), "First attachment failed.");
+            Assert.IsTrue(titleBar.Attach(first), "Repeated attachment to the same window was not idempotent.");
+            Assert.IsTrue(independentTitleBar.Attach(independent), "Independent window attachment failed.");
+            Assert.ThrowsExactly<InvalidOperationException>(
+                () => titleBar.Attach(independent),
+                "A title bar attached to one live window must reject another owner.");
+            InvokeButton(button);
+            Assert.AreEqual(1, clickCount, "Repeated attachment delivered a button action more than once.");
+
+            titleBar.Detach();
+            titleBar.Detach();
+            Assert.IsNull(WindowChrome.GetWindowChrome(first), "Detach did not restore the original stock chrome.");
+            Assert.AreEqual(originalMargin, GetTemplateRoot(titleBar).Margin, "Detach did not restore the title bar margin.");
+            Assert.IsFalse(
+                WindowChrome.GetIsHitTestVisibleInChrome(button),
+                "Detach did not restore the interactive child hit-test flag.");
+            Assert.IsNotNull(
+                WindowChrome.GetWindowChrome(independent),
+                "Detaching one title bar changed the independent window chrome.");
+
+            ((Grid)first.Content).Children.Remove(titleBar);
+            secondOwner = CreateHost(titleBar, ResizeMode.CanResize, 300, 120);
+            secondOwner.Show();
+            secondOwner.UpdateLayout();
+            Assert.IsTrue(titleBar.Attach(secondOwner), "The control could not attach to another window after detach.");
+            titleBar.Detach();
+            ((Grid)secondOwner.Content).Children.Remove(titleBar);
+            ((Grid)first.Content).Children.Add(titleBar);
+
+            Assert.IsTrue(titleBar.Attach(first), "The control could not reattach after an explicit detach.");
+            CloseWindow(first);
+            ((Grid)first.Content).Children.Remove(titleBar);
+            reattached = CreateHost(titleBar, ResizeMode.CanResize, 140, 120);
+            reattached.Show();
+            reattached.UpdateLayout();
+            Assert.IsTrue(titleBar.Attach(reattached), "The closed window kept ownership of the title bar.");
+            InvokeButton(button);
+            Assert.AreEqual(2, clickCount, "Reattachment did not deliver exactly one button action.");
+
+            CloseWindow(reattached);
+            ((Grid)reattached.Content).Children.Remove(titleBar);
+            afterClose = CreateHost(titleBar, ResizeMode.CanResize, 140, 120);
+            afterClose.Show();
+            afterClose.UpdateLayout();
+            Assert.IsTrue(titleBar.Attach(afterClose), "The title bar could not attach after its owner closed.");
+        }
+        finally
+        {
+            CloseWindow(first);
+            CloseWindow(independent);
+            CloseWindow(secondOwner);
+            CloseWindow(reattached);
+            CloseWindow(afterClose);
+            titleBar.Detach();
+            independentTitleBar.Detach();
+        }
+    }
+
+    /// <summary>Verifies template replacement releases the old window chrome and layout changes.</summary>
+    [STATestMethod]
+    public void ReplacingTemplateDetachesThePreviousWindow()
+    {
+        var titleBar = new FluentTitleBar { Height = 48 };
+        var window = CreateHost(titleBar, ResizeMode.CanResize, 140, 120);
+        window.Show();
+        window.UpdateLayout();
+        var originalRoot = GetTemplateRoot(titleBar);
+        var originalMargin = originalRoot.Margin;
+
+        try
+        {
+            Assert.IsTrue(titleBar.Attach(window), "Initial attachment failed.");
+            titleBar.Template = new ControlTemplate(typeof(FluentTitleBar))
+            {
+                VisualTree = new FrameworkElementFactory(typeof(Grid), "PART_Root")
+            };
+            titleBar.ApplyTemplate();
+            window.UpdateLayout();
+
+            Assert.IsNull(WindowChrome.GetWindowChrome(window), "Template replacement retained the old window chrome.");
+            Assert.AreEqual(originalMargin, originalRoot.Margin, "Template replacement retained the old layout inset.");
+            Assert.IsTrue(titleBar.Attach(window), "The replacement template could not attach again.");
+        }
+        finally
+        {
+            CloseWindow(window);
+            titleBar.Detach();
+        }
+    }
+
     /// <summary>Creates matching host geometry for a stock or attached title bar.</summary>
     private static Window CreateHost(FluentTitleBar? titleBar, ResizeMode resizeMode, double left, double top)
     {
@@ -172,6 +284,29 @@ public sealed class FluentTitleBarAttachmentTests
             WindowStartupLocation = WindowStartupLocation.Manual
         };
         return window;
+    }
+
+    /// <summary>Returns the named layout root whose margin reserves caption-button space.</summary>
+    private static Grid GetTemplateRoot(FluentTitleBar titleBar)
+        => titleBar.Template!.FindName("PART_Root", titleBar) as Grid
+            ?? throw new AssertFailedException("The title bar template has no Grid root.");
+
+    /// <summary>Invokes a WPF button through its standard automation pattern exactly once.</summary>
+    private static void InvokeButton(Button button)
+    {
+        var peer = UIElementAutomationPeer.CreatePeerForElement(button);
+        var invoke = peer?.GetPattern(PatternInterface.Invoke) as IInvokeProvider;
+        Assert.IsNotNull(invoke, "The action button did not expose its standard invoke pattern.");
+        invoke!.Invoke();
+    }
+
+    /// <summary>Closes only a WPF window that still owns a visible native surface.</summary>
+    private static void CloseWindow(Window? window)
+    {
+        if (window is { IsVisible: true })
+        {
+            window.Close();
+        }
     }
 
     /// <summary>Compares all eight native resize hit-test directions against a stock window.</summary>
