@@ -9,7 +9,7 @@ permissions:
 jobs:
   capture:
     name: Capture ${{ matrix.scale }}% DPI
-    runs-on: [self-hosted, Windows, X64, fluentx-dpi-${{ matrix.scale }}]
+    runs-on: [self-hosted, Windows, X64, "fluentx-dpi-${{ matrix.scale }}"]
     timeout-minutes: 30
     strategy:
       fail-fast: false
