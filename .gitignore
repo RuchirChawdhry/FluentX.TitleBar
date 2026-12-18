@@ -1,0 +1,27 @@
+## .NET outputs
+**/bin/
+**/obj/
+*.user
+*.suo
+*.cache
+
+## Visual Studio
+.vs/
+.idea/
+*.sln.docstates
+
+## NuGet
+*.nupkg
+*.snupkg
+packages/
+
+## Test and visual evidence
+TestResults/
+artifacts/
+*.trx
+*.coverage
+*.coveragexml
+
+## OS
+Thumbs.db
+Desktop.ini

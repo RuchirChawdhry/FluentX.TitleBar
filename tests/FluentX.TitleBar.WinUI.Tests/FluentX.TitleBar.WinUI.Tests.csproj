@@ -1,0 +1,15 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+  <PropertyGroup>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>FluentX.TitleBar.WinUI.Tests</RootNamespace>
+    <AssemblyName>FluentX.TitleBar.WinUI.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <ProjectReference Include="../../src/FluentX.TitleBar.WinUI/FluentX.TitleBar.WinUI.csproj" />
+  </ItemGroup>
+</Project>

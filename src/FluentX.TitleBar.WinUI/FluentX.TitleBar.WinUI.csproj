@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWinUI>true</UseWinUI>
+    <RootNamespace>FluentX.TitleBar.WinUI</RootNamespace>
+    <AssemblyName>FluentX.TitleBar.WinUI</AssemblyName>
+    <PackageId>FluentX.TitleBar.WinUI</PackageId>
+    <IsPackable>true</IsPackable>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+  </ItemGroup>
+</Project>

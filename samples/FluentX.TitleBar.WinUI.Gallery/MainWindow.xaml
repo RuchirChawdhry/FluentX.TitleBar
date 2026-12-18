@@ -1,0 +1,12 @@
+<Window
+    x:Class="FluentX.TitleBar.WinUI.Gallery.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="FluentX.TitleBar WinUI Gallery">
+    <Grid Padding="24">
+        <TextBlock
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Text="WinUI gallery baseline" />
+    </Grid>
+</Window>

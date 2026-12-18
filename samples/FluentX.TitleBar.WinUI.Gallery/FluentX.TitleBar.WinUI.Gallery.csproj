@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <RootNamespace>FluentX.TitleBar.WinUI.Gallery</RootNamespace>
+    <AssemblyName>FluentX.TitleBar.WinUI.Gallery</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <ProjectReference Include="../../src/FluentX.TitleBar.WinUI/FluentX.TitleBar.WinUI.csproj" />
+  </ItemGroup>
+</Project>

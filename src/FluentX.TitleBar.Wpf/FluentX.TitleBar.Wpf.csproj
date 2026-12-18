@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>FluentX.TitleBar.Wpf</RootNamespace>
+    <AssemblyName>FluentX.TitleBar.Wpf</AssemblyName>
+    <PackageId>FluentX.TitleBar.Wpf</PackageId>
+    <IsPackable>true</IsPackable>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+  </PropertyGroup>
+</Project>

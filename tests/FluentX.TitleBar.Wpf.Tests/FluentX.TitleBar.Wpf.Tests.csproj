@@ -1,0 +1,12 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>FluentX.TitleBar.Wpf.Tests</RootNamespace>
+    <AssemblyName>FluentX.TitleBar.Wpf.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/FluentX.TitleBar.Wpf/FluentX.TitleBar.Wpf.csproj" />
+  </ItemGroup>
+</Project>
