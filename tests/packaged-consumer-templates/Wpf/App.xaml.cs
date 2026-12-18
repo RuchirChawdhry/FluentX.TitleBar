@@ -13,7 +13,7 @@ public partial class App : Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs args)
     {
         args.Handled = true;
-        MainWindow.WriteResult(
+        FluentX.TitleBar.Consumer.Wpf.MainWindow.WriteResult(
             $"FAIL URI=pack://application:,,,/FluentX.TitleBar.Wpf;component/Themes/Generic.xaml{Environment.NewLine}{args.Exception}");
         Environment.ExitCode = 1;
         Shutdown(1);

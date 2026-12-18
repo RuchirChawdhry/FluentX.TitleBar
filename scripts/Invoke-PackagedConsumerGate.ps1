@@ -10,11 +10,12 @@ $resultsPath = if ([System.IO.Path]::IsPathRooted($ResultsDirectory)) {
 else {
     [System.IO.Path]::GetFullPath((Join-Path $repositoryRoot $ResultsDirectory))
 }
-$runToken = '{0}.{1}' -f (Get-Date -Format 'yyyyMMddHHmmss'), ([Guid]::NewGuid().ToString('N'))
-$temporaryRoot = Join-Path ([System.IO.Path]::GetTempPath()) "FluentX.TitleBar.R06.$runToken"
+$runToken = [Guid]::NewGuid().ToString('N')
+$temporaryRoot = Join-Path ([System.IO.Path]::GetTempPath()) "fxr06.$runToken"
 $feedPath = Join-Path $temporaryRoot 'feed'
 $consumerRoot = Join-Path $temporaryRoot 'consumers'
 $cacheRoot = Join-Path $temporaryRoot 'nuget-cache'
+$nugetConfigPath = Join-Path $temporaryRoot 'NuGet.Config'
 $packageOutput = Join-Path $resultsPath 'Packages'
 $buildLogPath = Join-Path $resultsPath 'build.log'
 $packageListingPath = Join-Path $resultsPath 'package-listing.txt'
@@ -23,6 +24,22 @@ $wpfVersion = "0.1.0-r06.wpf.$runToken"
 
 New-Item -ItemType Directory -Force -Path $resultsPath, $feedPath, $consumerRoot, $cacheRoot, $packageOutput | Out-Null
 Set-Content -LiteralPath $buildLogPath -Value "R06 package consumer gate: $runToken" -Encoding utf8
+$nugetConfig = [xml]::new()
+$configurationNode = $nugetConfig.CreateElement('configuration')
+$packageSourcesNode = $nugetConfig.CreateElement('packageSources')
+$clearNode = $nugetConfig.CreateElement('clear')
+$localSourceNode = $nugetConfig.CreateElement('add')
+$localSourceNode.SetAttribute('key', 'r06-temporary-feed')
+$localSourceNode.SetAttribute('value', $feedPath)
+$nugetOrgSourceNode = $nugetConfig.CreateElement('add')
+$nugetOrgSourceNode.SetAttribute('key', 'nuget.org')
+$nugetOrgSourceNode.SetAttribute('value', 'https://api.nuget.org/v3/index.json')
+$packageSourcesNode.AppendChild($clearNode) | Out-Null
+$packageSourcesNode.AppendChild($localSourceNode) | Out-Null
+$packageSourcesNode.AppendChild($nugetOrgSourceNode) | Out-Null
+$configurationNode.AppendChild($packageSourcesNode) | Out-Null
+$nugetConfig.AppendChild($configurationNode) | Out-Null
+$nugetConfig.Save($nugetConfigPath)
 
 # Runs one dotnet command and records its complete output for CI evidence.
 function Invoke-DotnetLogged {
@@ -185,8 +202,7 @@ try {
     )) {
         Invoke-DotnetLogged -WorkingDirectory $consumer.Directory -Arguments @(
             'restore', $consumer.Project,
-            '--source', $feedPath,
-            '--source', 'https://api.nuget.org/v3/index.json',
+            '--configfile', $nugetConfigPath,
             '--packages', $consumer.Cache
         )
         Assert-PackageAsset -AssetsPath (Join-Path $consumer.Directory 'obj/project.assets.json') -PackageId $consumer.PackageId -PackageVersion $consumer.Version

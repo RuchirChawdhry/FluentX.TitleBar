@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 using FluentX.TitleBar.Wpf.Controls;
 
@@ -37,8 +38,18 @@ public sealed class FluentTitleBarTests
             AssertTemplateRoot(first);
             AssertTemplateRoot(second);
 
+            var firstUnloaded = false;
+            RoutedEventHandler onUnloaded = (_, _) => firstUnloaded = true;
+            first.Unloaded += onUnloaded;
             host.Children.Remove(first);
             window.UpdateLayout();
+            var dispatcherFrame = new DispatcherFrame();
+            window.Dispatcher.BeginInvoke(
+                DispatcherPriority.ApplicationIdle,
+                new Action(() => dispatcherFrame.Continue = false));
+            Dispatcher.PushFrame(dispatcherFrame);
+            first.Unloaded -= onUnloaded;
+            Assert.IsTrue(firstUnloaded, "Removing the FluentTitleBar did not raise Unloaded.");
             Assert.IsFalse(first.IsLoaded, "The removed FluentTitleBar stayed loaded.");
 
             var recreated = CreateControl();

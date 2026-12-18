@@ -45,7 +45,7 @@ public partial class App : Application
     }
 
     /// <summary>Records the full WinUI parser exception and its theme resource URI.</summary>
-    private void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
+    private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs args)
     {
         args.Handled = true;
         CompleteValidation(false, $"URI=ms-appx:///Themes/Generic.xaml{Environment.NewLine}{args.Exception}");

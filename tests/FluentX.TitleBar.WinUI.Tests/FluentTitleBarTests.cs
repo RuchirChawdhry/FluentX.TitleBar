@@ -56,11 +56,13 @@ public sealed class FluentTitleBarTests
     {
         await WaitForLoadedAsync(control);
         control.ApplyTemplate();
+        control.UpdateLayout();
 
         var nativeTitleBar = FindNativeTitleBar(control);
         Assert.IsNotNull(nativeTitleBar, "The FluentTitleBar template did not contain a native TitleBar.");
         await WaitForLoadedAsync(nativeTitleBar!);
-        Assert.IsTrue(nativeTitleBar!.ActualWidth > 0, "The native TitleBar has no rendered width.");
+        nativeTitleBar!.UpdateLayout();
+        Assert.IsTrue(nativeTitleBar.ActualWidth > 0, "The native TitleBar has no rendered width.");
         Assert.IsTrue(nativeTitleBar.ActualHeight > 0, "The native TitleBar has no rendered height.");
     }
 

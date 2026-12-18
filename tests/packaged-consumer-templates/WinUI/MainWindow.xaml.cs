@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using NativeTitleBar = Microsoft.UI.Xaml.Controls.TitleBar;
 
 using FluentX.TitleBar.WinUI.Controls;
 
@@ -46,9 +47,9 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Finds the native TitleBar nested in the packed control template.</summary>
-    private static TitleBar? FindNativeTitleBar(DependencyObject parent)
+    private static NativeTitleBar? FindNativeTitleBar(DependencyObject parent)
     {
-        if (parent is TitleBar titleBar)
+        if (parent is NativeTitleBar titleBar)
         {
             return titleBar;
         }
