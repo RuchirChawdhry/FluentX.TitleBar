@@ -45,9 +45,7 @@ jobs:
         run: ./scripts/Invoke-FailureExitCodeProbe.ps1 -ProjectPath tests/FluentX.TitleBar.Wpf.Tests/FluentX.TitleBar.Wpf.Tests.csproj -ResultsDirectory TestResults/WPF-Probe
       - name: Run WinUI MTP tests and save TRX
         shell: pwsh
-        run: |
-          $resultsDirectory = Join-Path (Resolve-Path .).Path 'TestResults/WinUI'
-          dotnet run --project tests/FluentX.TitleBar.WinUI.Tests/FluentX.TitleBar.WinUI.Tests.csproj --configuration Release --no-build -- --report-trx --results-directory $resultsDirectory
+        run: ./scripts/Invoke-WinUiTests.ps1 -ProjectPath tests/FluentX.TitleBar.WinUI.Tests/FluentX.TitleBar.WinUI.Tests.csproj -ResultsDirectory TestResults/WinUI
       - name: Run WPF MTP tests and save TRX
         shell: pwsh
         run: |
