@@ -9,6 +9,7 @@
     <AssemblyName>FluentX.TitleBar.WinUI.Tests</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="FlaUI.UIA3" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <ProjectReference Include="../../src/FluentX.TitleBar.WinUI/FluentX.TitleBar.WinUI.csproj" />
   </ItemGroup>

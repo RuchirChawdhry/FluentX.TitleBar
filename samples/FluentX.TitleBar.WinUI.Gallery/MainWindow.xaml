@@ -3,10 +3,25 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="FluentX.TitleBar WinUI Gallery">
-    <Grid Padding="24">
-        <TextBlock
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Text="WinUI gallery baseline" />
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TitleBar
+            x:Name="NativeTitleBar"
+            AutomationProperties.AutomationId="NativeTitleBar"
+            Title="FluentX.TitleBar WinUI Gallery" />
+        <Grid Grid.Row="1" Padding="24">
+            <StackPanel Spacing="12">
+                <TextBlock Text="Stock Microsoft WinUI title bar baseline" />
+                <TextBox
+                    x:Name="BaselineTextBox"
+                    AutomationProperties.AutomationId="BaselineTextBox"
+                    Header="Focusable text selection baseline"
+                    IsTabStop="True"
+                    PlaceholderText="Type and select text here" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>
