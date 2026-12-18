@@ -28,7 +28,9 @@ public sealed class FluentTitleBarTests
             await VerifyTemplateAsync(first);
             await VerifyTemplateAsync(second);
 
+            var firstUnloaded = WaitForUnloadedAsync(first);
             host.Children.Remove(first);
+            await firstUnloaded;
             var recreated = CreateControl();
             host.Children.Add(recreated);
             await VerifyTemplateAsync(recreated);
@@ -40,7 +42,12 @@ public sealed class FluentTitleBarTests
         }
         finally
         {
+            var unloadTasks = host.Children
+                .OfType<FluentTitleBar>()
+                .Select(WaitForUnloadedAsync)
+                .ToArray();
             host.Children.Clear();
+            await Task.WhenAll(unloadTasks);
         }
     }
 
@@ -88,6 +95,31 @@ public sealed class FluentTitleBarTests
         finally
         {
             element.Loaded -= onLoaded;
+        }
+    }
+
+    /// <summary>Waits until a removed template host leaves the shown window's visual tree.</summary>
+    private static async Task WaitForUnloadedAsync(FrameworkElement element)
+    {
+        if (!element.IsLoaded)
+        {
+            return;
+        }
+
+        var unloaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        RoutedEventHandler onUnloaded = (_, _) => unloaded.TrySetResult();
+        element.Unloaded += onUnloaded;
+
+        try
+        {
+            if (element.IsLoaded)
+            {
+                await unloaded.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+        }
+        finally
+        {
+            element.Unloaded -= onUnloaded;
         }
     }
 
