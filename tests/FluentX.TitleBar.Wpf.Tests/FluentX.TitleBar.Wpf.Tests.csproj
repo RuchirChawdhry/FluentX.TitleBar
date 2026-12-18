@@ -1,5 +1,6 @@
 <Project Sdk="MSTest.Sdk/4.5.3">
   <PropertyGroup>
+    <OutputType>Exe</OutputType>
     <UseWPF>true</UseWPF>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>

@@ -1,0 +1,12 @@
+<Window
+    x:Class="FluentX.TitleBar.WinUI.Tests.TestWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Button
+            x:Name="StockButton"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            Content="Stock WinUI button" />
+    </Grid>
+</Window>

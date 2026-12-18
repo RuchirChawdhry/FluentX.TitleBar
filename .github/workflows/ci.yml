@@ -20,13 +20,43 @@ jobs:
       - name: Assert independent library projects
         shell: pwsh
         run: ./scripts/Assert-ProjectGraph.ps1
-      - name: Restore and build WinUI gallery
+      - name: Restore locked solution
+        shell: pwsh
+        run: dotnet restore FluentX.TitleBar.slnx --locked-mode
+      - name: Build WinUI gallery
         shell: pwsh
         run: |
-          dotnet restore samples/FluentX.TitleBar.WinUI.Gallery/FluentX.TitleBar.WinUI.Gallery.csproj --locked-mode
           dotnet build samples/FluentX.TitleBar.WinUI.Gallery/FluentX.TitleBar.WinUI.Gallery.csproj --configuration Release --no-restore
-      - name: Restore and build WPF gallery
+      - name: Build WPF gallery
         shell: pwsh
         run: |
-          dotnet restore samples/FluentX.TitleBar.Wpf.Gallery/FluentX.TitleBar.Wpf.Gallery.csproj --locked-mode
           dotnet build samples/FluentX.TitleBar.Wpf.Gallery/FluentX.TitleBar.Wpf.Gallery.csproj --configuration Release --no-restore
+      - name: Build WinUI MTP test app
+        shell: pwsh
+        run: dotnet build tests/FluentX.TitleBar.WinUI.Tests/FluentX.TitleBar.WinUI.Tests.csproj --configuration Release --no-restore
+      - name: Build WPF MTP test app
+        shell: pwsh
+        run: dotnet build tests/FluentX.TitleBar.Wpf.Tests/FluentX.TitleBar.Wpf.Tests.csproj --configuration Release --no-restore
+      - name: Prove WinUI MTP propagates a failed assertion
+        shell: pwsh
+        run: ./scripts/Invoke-FailureExitCodeProbe.ps1 -ProjectPath tests/FluentX.TitleBar.WinUI.Tests/FluentX.TitleBar.WinUI.Tests.csproj -ResultsDirectory TestResults/WinUI-Probe
+      - name: Prove WPF MTP propagates a failed assertion
+        shell: pwsh
+        run: ./scripts/Invoke-FailureExitCodeProbe.ps1 -ProjectPath tests/FluentX.TitleBar.Wpf.Tests/FluentX.TitleBar.Wpf.Tests.csproj -ResultsDirectory TestResults/WPF-Probe
+      - name: Run WinUI MTP tests and save TRX
+        shell: pwsh
+        run: |
+          $resultsDirectory = Join-Path (Resolve-Path .).Path 'TestResults/WinUI'
+          dotnet run --project tests/FluentX.TitleBar.WinUI.Tests/FluentX.TitleBar.WinUI.Tests.csproj --configuration Release --no-build -- --report-trx --results-directory $resultsDirectory
+      - name: Run WPF MTP tests and save TRX
+        shell: pwsh
+        run: |
+          $resultsDirectory = Join-Path (Resolve-Path .).Path 'TestResults/WPF'
+          dotnet run --project tests/FluentX.TitleBar.Wpf.Tests/FluentX.TitleBar.Wpf.Tests.csproj --configuration Release --no-build -- --report-trx --results-directory $resultsDirectory
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-mtp-results
+          path: TestResults/**/*.trx
+          if-no-files-found: error
